@@ -1,74 +1,44 @@
-# prompt-launcher
+<div align="center">
 
-**prompt-launcher** is a Spotlight-style prompt launcher for macOS.
+<img src="docs/conjure-icon.svg" alt="Conjure" width="120" height="120" />
 
-Press `Cmd+Shift+Space`, fuzzy-search your markdown prompt library, press Enter,
-and the selected prompt is pasted at your cursor in the app you were already
-using. It is built for people who reuse prompts across LLM apps, editors,
-terminals, chat tools, and browsers.
+# Conjure
 
-Version: **1.0.0**. See [CHANGELOG.md](CHANGELOG.md).
+### Summon the right prompt. Anywhere.
 
-## Requirements
+**Conjure** is a Spotlight-style prompt launcher for macOS. Hit one hotkey from
+any app, type a few characters, and your prompt materializes at the cursor —
+exactly where you were already working.
 
-- macOS on Apple Silicon or Intel.
-- Rust and Cargo, if building from source.
-- Node.js/npm for the webview build step used by Tauri.
-- macOS Accessibility permission for `prompt-launcher.app`.
+`Cmd+Shift+Space` → search your grimoire → Enter → it's there.
 
-Accessibility is required because macOS treats synthetic paste events as an
-assistive action. Without that permission, the app can open but cannot paste into
-other applications.
+Version **1.0.0** · macOS · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
-## Install From Source
+</div>
 
-This release is built locally and ad-hoc signed. It is not notarized yet, so
-Gatekeeper may warn on first launch. If macOS blocks the app, right-click
-`prompt-launcher.app` and choose Open.
+---
 
-```sh
-# Install the Tauri CLI if you do not already have a compatible 2.11.x version.
-cargo install tauri-cli --version '^2.11' --locked
+## The spell
 
-# Build the macOS app bundle. The UI build runs automatically.
-cd app-tauri
-cargo tauri build
+You live in LLM CLIs, editors, terminals, chat tools, and browser tabs all day,
+and you reach for the same ~50 prompts constantly. Today you retype them or hunt
+through a notes app. Conjure replaces that with a single reliable incantation:
 
-# Ad-hoc sign the bundle.
-codesign --force --deep --sign - ../target/release/bundle/macos/prompt-launcher.app
+1. Press `Cmd+Shift+Space` — the circle opens over whatever you're doing.
+2. Type a few characters from a prompt's title, tag, or body.
+3. Arrow to the one you want.
+4. Press Enter — Conjure pastes it at your cursor in the app you were *already*
+   focused on, then gets out of the way.
+5. Press Escape to dismiss without pasting.
 
-# Install it.
-cp -R ../target/release/bundle/macos/prompt-launcher.app /Applications/
+No copy-paste round trips, no switching apps, no leaving your flow. Your previous
+clipboard contents are restored automatically after the paste.
 
-# Launch once from /Applications.
-open /Applications/prompt-launcher.app
-```
+## Your grimoire
 
-The codesign step is mandatory for local builds. On recent macOS versions,
-synthetic paste from an unsigned or unbundled binary can be silently dropped even
-after Accessibility is granted. Signing the `.app` gives macOS a stable app
-identity for the permission.
-
-On first run, prompt-launcher asks for Accessibility permission and opens System
-Settings. Grant the permission, then use `Cmd+Shift+Space` to open the launcher.
-
-To start prompt-launcher automatically after login, add
-`/Applications/prompt-launcher.app` in **System Settings -> General -> Login
-Items**. The app runs without a Dock icon; use the hotkey to show it.
-
-## Usage
-
-1. Press `Cmd+Shift+Space`.
-2. Type a few characters from a prompt title, tag, or body.
-3. Use the arrow keys to choose a result.
-4. Press Enter to paste it into the app that was focused before the overlay
-   opened.
-5. Press Escape to dismiss the overlay without pasting.
-
-Prompts live in `~/.prompts/`. On first run, the app creates that directory and
-adds a few example prompts if it is empty.
-
-Add a prompt by creating a markdown file under `~/.prompts/`:
+Prompts ("spells") live as plain markdown in `~/.prompts/`. On first run, Conjure
+creates that folder and seeds it with a few examples if it's empty. Add your own
+by dropping a markdown file anywhere under it:
 
 ```md
 ---
@@ -82,39 +52,83 @@ Review this code for correctness, edge cases, and missing tests.
 Prioritize concrete findings with file and line references.
 ```
 
-The `title` field is required. `tags` are optional. prompt-launcher may update a
-`last_used` field in the frontmatter after you paste a prompt so recently used
-prompts rank better. It does not otherwise rewrite your prompt files.
+- `title` is required.
+- `tags` are optional and searchable.
+- Conjure may update a `last_used` field after you paste, so recent spells rank
+  higher. It never otherwise rewrites your files — your grimoire is yours.
+- New and edited files are picked up live, no restart needed.
+
+## Requirements
+
+- macOS on Apple Silicon or Intel.
+- macOS **Accessibility** permission for `Conjure.app`.
+- To build from source: Rust + Cargo, and Node.js/npm for the webview build step.
+
+Accessibility is required because macOS treats a synthetic paste as an assistive
+action. Without it, Conjure can open the circle but can't deliver a spell into
+another app. On first launch, Conjure asks for the permission and opens System
+Settings; grant it, then invoke with `Cmd+Shift+Space`.
+
+## Install from source
+
+This release is built locally and ad-hoc signed — it is not notarized yet, so
+Gatekeeper may warn on first launch. If macOS blocks it, right-click
+`Conjure.app` and choose **Open**.
+
+```sh
+# Install a compatible Tauri CLI (2.11.x) if you don't have one.
+cargo install tauri-cli --version '^2.11' --locked
+
+# Build the macOS app bundle. The UI build runs automatically.
+cd app-tauri
+cargo tauri build
+
+# Ad-hoc sign the bundle (mandatory — see note below).
+codesign --force --deep --sign - ../target/release/bundle/macos/Conjure.app
+
+# Install and launch once from /Applications.
+cp -R ../target/release/bundle/macos/Conjure.app /Applications/
+open /Applications/Conjure.app
+```
+
+The `codesign` step is **mandatory** for local builds. On recent macOS, a
+synthetic paste from an unsigned or unbundled binary is silently dropped even
+after Accessibility is granted — signing the `.app` gives macOS a stable identity
+to hang the permission on.
+
+To summon Conjure automatically after login, add `/Applications/Conjure.app` in
+**System Settings → General → Login Items**. Conjure runs without a Dock icon;
+use the hotkey to call the circle.
 
 ## Limitations
 
 - macOS only. Linux and Windows are not supported in v1.0.0.
-- Not notarized yet. Expect the standard Gatekeeper warning for a local
-  open-source build.
-- The hotkey is fixed to `Cmd+Shift+Space`.
-- The prompt folder is fixed to `~/.prompts/`.
-- Prompts are plain markdown. Variables, per-app routing, sync, multi-step
-  prompts, and workflow actions are not included yet.
+- Not notarized yet — expect the standard Gatekeeper warning for a local build.
+- The invocation is fixed to `Cmd+Shift+Space`.
+- The grimoire path is fixed to `~/.prompts/`.
+- Spells are plain markdown. Variables, per-app routing, sync, multi-step prompts,
+  and workflow actions aren't here yet — see the [roadmap](docs/ROADMAP.md).
 
 ## Performance
 
-The paste path is designed to feel instant: open the launcher, select a prompt,
-and the text appears in the previously focused app without a visible handoff.
-The implementation keeps the overlay small, uses fast fuzzy matching, and
-restores your clipboard after paste.
+The paste path is built to feel instant: open the circle, pick a spell, and the
+text appears in the previously focused app with no visible handoff. The overlay
+stays small, fuzzy matching is fast, and your clipboard is restored after paste.
 
 ## Architecture
 
-The repository is a Rust workspace with a small Tauri app and focused crates:
+Conjure is a Rust workspace — a small Tauri 2 app over focused crates:
 
-- `app-core` - shared prompt types and action interfaces.
-- `macos-shim` - macOS focus capture, focus return, and paste synthesis.
-- `prompt-store` - markdown prompt loading, frontmatter parsing, and hot reload.
-- `search` - fuzzy matching over prompt title, tags, and body.
-- `app-tauri` - the desktop app, webview UI, and command wiring.
+- `app-core` — shared prompt types and action interfaces.
+- `macos-shim` — macOS focus capture, focus return, and paste synthesis.
+- `prompt-store` — markdown loading, frontmatter parsing, and hot reload.
+- `search` — fuzzy matching over title, tags, and body.
+- `app-tauri` — the desktop app, webview UI, and command wiring.
 
 Tauri 2 provides the macOS app shell. The overlay UI is vanilla TypeScript and
-Vite. Search is powered by `nucleo`.
+Vite. Search is powered by [`nucleo`](https://github.com/helix-editor/nucleo).
+For a deeper map of how the crates and the paste flow fit together, see
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contributing
 
@@ -131,9 +145,6 @@ For macOS behavior changes, also build and run the signed app bundle from
 `/Applications`; bare `cargo run` is not a valid end-to-end test for paste
 delivery.
 
-Planning history lives in [docs/plans/v1.md](docs/plans/v1.md), and future ideas
-live in [docs/ROADMAP.md](docs/ROADMAP.md). Those files are contributor context,
-not required reading for installing or using the app.
-
-For a high-level map of how the crates and the paste flow fit together, see
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Planning history lives in [docs/plans/v1.md](docs/plans/v1.md); future ideas live
+in [docs/ROADMAP.md](docs/ROADMAP.md). Those are contributor context, not required
+reading for using Conjure.

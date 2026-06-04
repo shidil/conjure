@@ -1,4 +1,4 @@
-# Agent house rules for prompt-launcher
+# Agent house rules for Conjure
 
 ## Authoritative sources
 
@@ -15,7 +15,7 @@ Read `docs/plans/v1.md` before touching code; the spike's `known_gotcha:` items 
 
 1. **TDD always.** Every code-producing task starts with a failing test, then minimal impl. The `test-driven-development` skill applies.
 2. **macOS-only v1.** Don't add cross-platform abstractions speculatively. The `PromptAction` and `PromptStore` traits exist as v2 seams; don't expand them.
-3. **Mandatory `.app` bundling.** Local dev runs `cargo tauri build && codesign --force --deep --sign - target/release/bundle/macos/prompt-launcher.app`. Bare-binary `cargo run` is **not** supported — synthetic Cmd+V silently fails on Sonoma+ from unbundled binaries.
+3. **Mandatory `.app` bundling.** Local dev runs `cargo tauri build && codesign --force --deep --sign - target/release/bundle/macos/Conjure.app`. Bare-binary `cargo run` is **not** supported — synthetic Cmd+V silently fails on Sonoma+ from unbundled binaries.
 4. **Conventional commits.** All commit messages must use Conventional Commits format (`type(scope): summary` or `type: summary`). For phase work, use the phase scope: `feat(phase-N): <thing>` or `fix(phase-N): <thing>`. One task → one commit. Phase 0 scaffolding is one bulk commit.
 5. **No re-litigating dossier decisions.** Crate choices (`tauri`, `nucleo`, `arboard`, `enigo`, `objc2-app-kit`) are locked by spike + dossier. If you want to swap, raise it as a question — don't unilaterally rewrite.
 6. **Wedge discipline.** v1 is "global hotkey → fuzzy search → paste." Anything outside that wedge (variables, per-app routing, agent workflows, Linux) is v2. The forward-compat seams (`PromptAction` trait + `Context` struct + `PromptStore` trait) exist precisely so v2 doesn't need a v1 rewrite — use them; don't expand them.

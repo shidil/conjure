@@ -1,12 +1,12 @@
 # Changelog
 
-All notable changes to **prompt-launcher** are documented here.
+All notable changes to **Conjure** are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/);
 this project aims for [Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - 2026-06-04
 
-First public release of **prompt-launcher**, a Spotlight-style prompt launcher
+First public release of **Conjure**, a Spotlight-style prompt launcher
 for macOS.
 
 ### Added
@@ -37,4 +37,4 @@ for macOS.
   hotkeys, and broader platform support. See [docs/ROADMAP.md](docs/ROADMAP.md)
   for current ideas.
 
-[1.0.0]: https://github.com/sdlio/prompt-launcher/releases/tag/v1.0.0
+[1.0.0]: https://github.com/shidil/conjure/releases/tag/v1.0.0

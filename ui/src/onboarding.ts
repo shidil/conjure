@@ -24,7 +24,7 @@ iveEnabled.addEventListener("click", async () => {
     const granted = await invoke<boolean>("recheck_accessibility");
     if (!granted) {
       hint.textContent =
-        "Not detected yet. Toggle prompt-launcher on in Settings, then try again.";
+        "Not detected yet. Toggle Conjure on in Settings, then try again.";
     }
   } catch (e) {
     console.error("recheck_accessibility failed", e);

@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Prompt Launcher
-description: Spotlight-style overlay for a personal prompt library. Calm, dense, keyboard-first; macOS-vibrancy aesthetic.
+name: Conjure
+description: Spotlight-style overlay for a personal prompt library. Calm, dense, keyboard-first; macOS-vibrancy aesthetic. Brand voice — "everyday sorcery": dry and confident, one wink, never fantasy-kitsch.
 
 colors:
   # Brand

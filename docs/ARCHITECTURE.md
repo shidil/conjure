@@ -1,6 +1,6 @@
 # Architecture
 
-A high-level map of how prompt-launcher fits together, for anyone (human or
+A high-level map of how Conjure fits together, for anyone (human or
 agent) making changes. It describes **what's true in the code today**, not the
 build history (that's `docs/plans/v1.md`) or future ideas (`docs/ROADMAP.md`).
 

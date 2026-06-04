@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Black rounded square icon with glowing purple ring and star">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="70%">
+      <stop offset="0%" stop-color="#09070d"/>
+      <stop offset="58%" stop-color="#07070b"/>
+      <stop offset="100%" stop-color="#050509"/>
+    </radialGradient>
+
+    <linearGradient id="ringGradient" x1="300" y1="220" x2="720" y2="830" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c986ff"/>
+      <stop offset="45%" stop-color="#b75aff"/>
+      <stop offset="100%" stop-color="#aa16ee"/>
+    </linearGradient>
+
+    <linearGradient id="starGradient" x1="512" y1="404" x2="512" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ca86ff"/>
+      <stop offset="55%" stop-color="#b94bfa"/>
+      <stop offset="100%" stop-color="#9f19e4"/>
+    </linearGradient>
+
+    <filter id="softPurpleGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="24" result="blur1"/>
+      <feColorMatrix in="blur1" type="matrix" values="
+        1 0 0 0 0.52
+        0 1 0 0 0.00
+        0 0 1 0 0.95
+        0 0 0 0.55 0" result="purpleBlur"/>
+      <feMerge>
+        <feMergeNode in="purpleBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="starGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="26" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="
+        1 0 0 0 0.56
+        0 1 0 0 0.00
+        0 0 1 0 1.00
+        0 0 0 0.62 0" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="innerDim" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.4"/>
+    </filter>
+
+    <clipPath id="roundClip">
+      <rect x="0.5" y="0.5" width="1023" height="1023" rx="198" ry="198"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#roundClip)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+
+    <!-- Subtle central violet haze -->
+    <circle cx="512" cy="512" r="305" fill="none" stroke="#7c11c8" stroke-width="70" opacity="0.10" filter="url(#softPurpleGlow)"/>
+
+    <!-- Ring glow -->
+    <circle cx="512" cy="512" r="302" fill="none" stroke="#9c17e7" stroke-width="34" opacity="0.27" filter="url(#softPurpleGlow)"/>
+    <circle cx="512" cy="512" r="302" fill="none" stroke="url(#ringGradient)" stroke-width="22" opacity="0.98"/>
+
+    <!-- Star glow and body -->
+    <path d="
+      M 512 405
+      C 526 485, 539 498, 619 512
+      C 539 526, 526 539, 512 619
+      C 498 539, 485 526, 405 512
+      C 485 498, 498 485, 512 405
+      Z" fill="#a916ef" opacity="0.35" filter="url(#starGlow)"/>
+
+    <path d="
+      M 512 405
+      C 526 485, 539 498, 619 512
+      C 539 526, 526 539, 512 619
+      C 498 539, 485 526, 405 512
+      C 485 498, 498 485, 512 405
+      Z" fill="url(#starGradient)"/>
+  </g>
+
+  <!-- very fine rounded-square edge -->
+  <rect x="0.5" y="0.5" width="1023" height="1023" rx="198" ry="198" fill="none" stroke="#2c2c33" stroke-width="1" opacity="0.95"/>
+</svg>
