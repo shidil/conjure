@@ -41,6 +41,6 @@ Read `docs/plans/v1.md` before touching code; the spike's `known_gotcha:` items 
 - Handlebars-style variables (`{{filename}}`, `{{selection}}`).
 - Per-app routing (auto-pick Claude prompts when Claude Code is focused).
 - Multi-step prompts.
-- Agent action kind (Smithers integration). The trait seam exists; **don't** add `AgentAction` impl.
+- Agent action kind (Smithers integration). The trait seam is now BUILT and wired (Phase 8): `PromptAction` + `Context` in `app-core`, `PasteAction` + `kind`-based dispatch in `app-tauri/src/commands.rs::select_prompt`. v2 adds an `AgentAction` impl + a `"agent"` match arm — **don't** add that impl in v1. A stub `AgentAction` exists only in the seam proofs (`crates/app-core/tests/seam.rs`, `app-tauri/examples/v2_seam_proof.rs`); never in `app-core` or the dispatch.
 - Sync (git, dedicated service, anything beyond `~/.prompts/`).
 - Configurable hotkey, configurable focus-settle delay, configurable storage path. All v1.x.

@@ -2,7 +2,7 @@
 
 Spotlight-style prompt-library launcher for macOS. Global hotkey → fuzzy-search prompts → paste at cursor.
 
-**Status:** Phase 7 complete (timing harness + `<220ms` latency gate — a macOS-only, ignored-by-default CGEvent-style timing test measures the paste *work window* (clipboard set + Cmd+V synthesis, excluding the intentional focus-settle/restore sleeps) and asserts it stays under 220ms; CI runs build/clippy/fmt/unit-tests on every push + PR, with an informational nightly timing job). Phase 8 (polish + signed `.app`) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
+**Status:** Phase 8 in progress (polish + signed `.app`). The v2 forward-compat seam is now built and proven: a `PromptAction` trait + `Context` struct in `app-core`, a concrete `PasteAction` in `app-tauri`, and `select_prompt` dispatching by the prompt's `kind` field — so v2's Smithers-style agent actions slot in without a v1 rewrite (see [`crates/app-core/tests/seam.rs`](crates/app-core/tests/seam.rs) and [`app-tauri/examples/v2_seam_proof.rs`](app-tauri/examples/v2_seam_proof.rs)). Phase 7's `<220ms` latency gate is verified on dev-box hardware (median 97.5ms). Remaining: build + ad-hoc-sign the `.app`, install to `/Applications`, reboot-test the hotkey. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
 
 ## Wedge
 
@@ -25,11 +25,11 @@ You use LLM CLIs (Claude Code, ChatGPT, Codex) all day. You have ~50 prompts you
 
 ## Crates
 
-- `app-core` — shared types, `PromptAction` trait, `Context` struct.
+- `app-core` — shared types (`Prompt`, `Frontmatter`) + the `PromptAction` trait and `Context` struct (the v2 dispatch seam). Pure; no platform deps.
 - `macos-shim` — frontmost-app capture, focus return, paste synthesis. macOS-only.
 - `prompt-store` — `~/.prompts/` loader, frontmatter parser, hot-reload via `notify`.
 - `search` — `nucleo`-backed fuzzy matcher over prompts.
-- `app-tauri` — the Tauri binary; wires everything together + webview UI.
+- `app-tauri` — the Tauri binary; wires everything together + webview UI. Hosts `PasteAction` (the macOS-effectful `PromptAction` impl) and the `kind`-based dispatch in `select_prompt`.
 
 ## Phases
 
@@ -40,7 +40,7 @@ You use LLM CLIs (Claude Code, ChatGPT, Codex) all day. You have ~50 prompts you
 5. ✅ End-to-end paste flow (capture → hide → restore → paste → touch). (commits 3f61332, 8487166) Smoke-verified across Terminal/TextEdit/browser.
 6. ✅ Accessibility onboarding + first-run `~/.prompts/` bootstrap. (commits 96c2447, 9fb2a87, 6926128 + fixes c0715b8, f184713, 9b3bb38, 3a818e4) Fresh-install simulation verified: revoked grant → onboarding window → native permission prompt (registers app + opens Settings, self-dismissing) → grant → 3 example prompts bootstrapped; already-granted relaunch skips onboarding; non-empty relaunch doesn't clobber.
 7. ✅ Timing harness + `<220ms` latency gate. macOS-only ignored-by-default timing test (`crates/macos-shim/tests/timing.rs`) + CI workflow + dev-box runbook (see ["Timing gate (Phase 7)"](#timing-gate-phase-7)).
-8. ⏳ Polish + signed `.app`. **Next.**
+8. ⏳ Polish + signed `.app`. **In progress.** v2 forward-compat seam built + proven (`PromptAction` trait + `Context` in `app-core`, `PasteAction` + `kind`-dispatch in `app-tauri`, seam proof in `crates/app-core/tests/seam.rs` + `app-tauri/examples/v2_seam_proof.rs`). Remaining: build/sign the `.app`, install to `/Applications`, reboot-test.
 
 See [`docs/plans/v1.md`](docs/plans/v1.md) for the full plan including exact file paths, code skeletons, verification gates, and forward-compat seams for v2 (Smithers-style agent actions, Linux/Wayland).
 
@@ -50,7 +50,7 @@ If you've just cloned this repo and want to continue the build:
 
 1. Install Rust 1.88 (the `rust-toolchain.toml` will auto-select it if rustup is installed).
 2. `cargo build --workspace` — verifies the committed `Cargo.lock` resolves cleanly.
-3. `cargo test --workspace` — 26 / 26 passing (2 app-core + 7 prompt-store + 4 search-unit + 7 search-integration + 1 macos-shim smoke + 5 app-tauri commands).
+3. `cargo test --workspace` — the non-GUI crates pass (7 app-core [2 prompt + 3 action + 2 seam] + 7 prompt-store + 11 search + 1 macos-shim smoke + 5 app-tauri commands). On macOS the full GUI build runs too; on Linux `app-tauri` needs GTK/WebKit system libs to build (`cargo test -p app-core -p prompt-store -p search -p macos-shim` runs the platform-independent set).
 4. For the webview: `cd ui && npm install && npm run build`. The dist/ output is what `tauri.conf.json` ships as `frontendDist`.
 5. For a runnable bundle: `cd app-tauri && cargo tauri build && codesign --force --deep --sign - ../target/release/bundle/macos/prompt-launcher.app`. Bare `cargo run` is not supported (synthetic Cmd+V silently fails from unbundled binaries on Sonoma+).
 6. Read [`AGENTS.md`](AGENTS.md) for house rules + the locked-in spike findings (mandatory).
@@ -103,6 +103,42 @@ PR; the `#[ignore]`d timing test is skipped there automatically. A separate
 `macos-latest` runners have no interactive window-server session and no TCC grant,
 so synthetic Cmd+V cannot be delivered — a red there says nothing about real
 latency. **The manual dev-box run above is the authoritative gate.**
+
+## Install (macOS)
+
+v1 is a personal-use, ad-hoc-signed build — no notarized release yet (that's v1.x, when the app goes to anyone other than its author).
+
+```sh
+# 1. Build the bundle (the UI is built automatically via beforeBuildCommand).
+cd app-tauri
+cargo tauri build
+
+# 2. Ad-hoc codesign. macOS Sonoma+ gates synthetic Cmd+V *delivery* on the
+#    caller being a bundled, signed app — TCC keys on the bundle identifier,
+#    not the binary path. Ad-hoc (`-`) signing satisfies this; a bare
+#    `cargo run` binary will silently drop every paste even with Accessibility
+#    granted. This step is NOT optional.
+codesign --force --deep --sign - ../target/release/bundle/macos/prompt-launcher.app
+
+# 3. Install.
+cp -R ../target/release/bundle/macos/prompt-launcher.app /Applications/
+
+# 4. Launch once from /Applications so first-run onboarding fires:
+open /Applications/prompt-launcher.app
+```
+
+**First run:** the onboarding window walks you through granting Accessibility
+(**System Settings ▸ Privacy & Security ▸ Accessibility**) — the native prompt
+both registers the app in that list and opens the pane. Once granted, the hotkey
+works immediately; the app also seeds `~/.prompts/` with a few example prompts if
+the directory is empty.
+
+**Autostart (optional):** **System Settings ▸ General ▸ Login Items ▸ +** →
+`prompt-launcher.app`. The app runs as an `Accessory` (no Dock icon); summon it
+with **`Cmd+Shift+Space`**.
+
+**Ship gate (v1 done):** bundle in `/Applications`, autostarts, and the hotkey
+still works after a reboot.
 
 ## Why these choices
 
