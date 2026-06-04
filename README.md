@@ -2,7 +2,7 @@
 
 Spotlight-style prompt-library launcher for macOS. Global hotkey → fuzzy-search prompts → paste at cursor.
 
-**Status:** Phase 4 complete (Tauri scaffold, search wiring, webview UI). Phase 5 (end-to-end paste flow) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
+**Status:** Phase 5 complete (end-to-end paste flow — global hotkey now replaces text in the prior frontmost app). Phase 6 (Accessibility onboarding + first-run bootstrap) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
 
 ## Wedge
 
@@ -37,8 +37,8 @@ You use LLM CLIs (Claude Code, ChatGPT, Codex) all day. You have ~50 prompts you
 2. ✅ `~/.prompts/` loader with hot-reload. (commits d3475b6, 48368f7, 1c088cf, 0bee3ee)
 3. ✅ `nucleo-matcher` search + CLI smoke binary. (commits 0f70d7d, abf8bc1, b22ccfd)
 4. ✅ Webview UI (vanilla TS + Vite, three Tauri commands).
-5. ⏳ End-to-end paste flow (capture → hide → restore → paste → touch). **Next.**
-6. ⏳ Accessibility onboarding + first-run `~/.prompts/` bootstrap.
+5. ✅ End-to-end paste flow (capture → hide → restore → paste → touch). (commits 3f61332, 8487166) Smoke-verified across Terminal/TextEdit/browser.
+6. ⏳ Accessibility onboarding + first-run `~/.prompts/` bootstrap. **Next.**
 7. ⏳ Timing harness + `<200ms` CI gate.
 8. ⏳ Polish + signed `.app`.
 
