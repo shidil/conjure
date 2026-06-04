@@ -3,6 +3,7 @@ use prompt_store::FsPromptStore;
 use tauri::{ActivationPolicy, Manager};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
+pub mod bootstrap;
 pub mod commands;
 
 use commands::AppState;
@@ -70,6 +71,12 @@ pub fn run() {
 
             let root = prompts_root()?;
             let store = FsPromptStore::new(root)?;
+            // First-run seed: drop the bundled examples in when the library is
+            // empty so day one isn't a blank launcher. Best-effort — a write
+            // error is logged but must not abort launch.
+            if let Err(e) = bootstrap::bootstrap_examples_if_empty(&store) {
+                eprintln!("phase-6: bootstrap_examples_if_empty failed: {e}");
+            }
             app.manage(AppState::new(store));
             Ok(())
         })
