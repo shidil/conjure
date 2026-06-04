@@ -40,9 +40,11 @@ You use LLM CLIs (Claude Code, ChatGPT, Codex) all day. You have ~50 prompts you
 5. ✅ End-to-end paste flow (capture → hide → restore → paste → touch). (commits 3f61332, 8487166) Smoke-verified across Terminal/TextEdit/browser.
 6. ✅ Accessibility onboarding + first-run `~/.prompts/` bootstrap. (commits 96c2447, 9fb2a87, 6926128 + fixes c0715b8, f184713, 9b3bb38, 3a818e4) Fresh-install simulation verified: revoked grant → onboarding window → native permission prompt (registers app + opens Settings, self-dismissing) → grant → 3 example prompts bootstrapped; already-granted relaunch skips onboarding; non-empty relaunch doesn't clobber.
 7. ✅ Timing harness + `<220ms` latency gate. macOS-only ignored-by-default timing test (`crates/macos-shim/tests/timing.rs`) + CI workflow + dev-box runbook (see ["Timing gate (Phase 7)"](#timing-gate-phase-7)).
-8. ⏳ Polish + signed `.app`. **In progress.** v2 forward-compat seam built + proven (`PromptAction` trait + `Context` in `app-core`, `PasteAction` + `kind`-dispatch in `app-tauri`, seam proof in `crates/app-core/tests/seam.rs` + `app-tauri/examples/v2_seam_proof.rs`). Remaining: build/sign the `.app`, install to `/Applications`, reboot-test.
+8. ✅ Polish + v2 forward-compat seam (`PromptAction` trait + `Context` in `app-core`, `PasteAction` + `kind`-dispatch in `app-tauri`, seam proof in `crates/app-core/tests/seam.rs` + `app-tauri/examples/v2_seam_proof.rs`) + signed `.app`. Shipped as **v1.0.0** (2026-06-04).
 
 See [`docs/plans/v1.md`](docs/plans/v1.md) for the full plan including exact file paths, code skeletons, verification gates, and forward-compat seams for v2 (Smithers-style agent actions, Linux/Wayland).
+
+Post-v1 ideas (v1.1 polish + v2 capabilities) are parked in [`docs/ROADMAP.md`](docs/ROADMAP.md) — nothing scheduled; dogfood first.
 
 ## Resuming on a new machine
 
