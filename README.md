@@ -134,3 +134,6 @@ delivery.
 Planning history lives in [docs/plans/v1.md](docs/plans/v1.md), and future ideas
 live in [docs/ROADMAP.md](docs/ROADMAP.md). Those files are contributor context,
 not required reading for installing or using the app.
+
+For a high-level map of how the crates and the paste flow fit together, see
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
