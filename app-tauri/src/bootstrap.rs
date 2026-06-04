@@ -99,7 +99,11 @@ mod tests {
 
         bootstrap_examples_if_empty(&store).expect("second bootstrap ok");
 
-        assert_eq!(store.list().len(), 3, "count unchanged on non-empty library");
+        assert_eq!(
+            store.list().len(),
+            3,
+            "count unchanged on non-empty library"
+        );
         let after = fs::read_to_string(&touched).expect("read edited example");
         assert_eq!(after, edited, "user edit must be preserved, not clobbered");
     }

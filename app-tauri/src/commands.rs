@@ -142,10 +142,13 @@ pub async fn select_prompt(
         }
     };
 
-    // Errors propagate from the action; we log and continue — a failed paste must
-    // never crash the app, so we never `?`-propagate to a panic here.
+    // The action either pasted (Ok) or skipped (Err — an expected miss like
+    // focus-not-landed, or a real paste failure). Either way we log and continue;
+    // a failed/skipped paste must never crash the app, so we never `?`-propagate.
+    // We don't say "failed" here because the most common Err is the *expected*
+    // restore-focus miss, not a fault — the message itself carries the detail.
     if let Err(e) = action.execute(&ctx) {
-        eprintln!("phase-8: action.execute failed: {e}");
+        eprintln!("phase-8: paste skipped: {e}");
         return Ok(());
     }
 
