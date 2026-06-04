@@ -33,7 +33,10 @@ fn exact_title_match_outranks_body_match() {
     let search = Search::new(prompts);
     let hits = search.query("code review");
     assert!(!hits.is_empty(), "expected matches");
-    assert_eq!(hits[0].prompt.id, "a", "title-match prompt should rank first");
+    assert_eq!(
+        hits[0].prompt.id, "a",
+        "title-match prompt should rank first"
+    );
 }
 
 #[test]
@@ -45,7 +48,10 @@ fn recent_outranks_older_for_equal_match() {
     let search = Search::new(prompts);
     let hits = search.query("code review");
     assert!(hits.len() >= 2);
-    assert_eq!(hits[0].prompt.id, "fresh", "recent prompt should rank first");
+    assert_eq!(
+        hits[0].prompt.id, "fresh",
+        "recent prompt should rank first"
+    );
     assert_eq!(hits[1].prompt.id, "old");
 }
 
@@ -66,7 +72,13 @@ fn empty_query_returns_all_in_last_used_desc_order() {
 
 #[test]
 fn no_match_returns_empty() {
-    let prompts = vec![mk_prompt("a", "Code review", &["claude"], "body text", None)];
+    let prompts = vec![mk_prompt(
+        "a",
+        "Code review",
+        &["claude"],
+        "body text",
+        None,
+    )];
     let search = Search::new(prompts);
     let hits = search.query("xyzqq-no-such-string");
     assert!(hits.is_empty());
@@ -95,7 +107,6 @@ fn update_replaces_corpus() {
     let hits = search.query("");
     assert_eq!(hits.len(), 2);
 }
-
 
 #[test]
 fn empty_query_ties_break_by_id_for_deterministic_ordering() {

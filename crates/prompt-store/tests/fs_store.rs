@@ -142,7 +142,6 @@ fn watch_coalesces_burst_into_single_event() {
     assert!(extras <= 1, "expected ≤2 events total, got {}", extras + 1);
 }
 
-
 #[test]
 fn touch_does_not_fire_reloaded_event() {
     // Regression for the spurious-Reloaded bug: writing the tmp sibling during a
