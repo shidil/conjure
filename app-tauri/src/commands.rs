@@ -162,19 +162,25 @@ pub fn open_accessibility_settings() -> Result<(), String> {
 }
 
 /// Re-read the live Accessibility grant. The onboarding window calls this from
-/// its "I've enabled it" button: a `true` means the user toggled the permission
-/// on and the window can dismiss itself. On non-macOS there's no such grant, so
-/// we report `true` (the onboarding flow is macOS-only anyway).
+/// its "I've enabled it" button. When granted, this hides the onboarding window
+/// itself (Rust-side, mirroring `hide_overlay`) and returns `true` — the JS side
+/// deliberately does NOT call a window API, because `window.hide()` from the
+/// webview is a capability-gated core command and this app routes all window
+/// ops through Rust commands instead of shipping a `capabilities/` set. On
+/// non-macOS there's no such grant, so we report `true` (onboarding is
+/// macOS-only anyway).
 #[tauri::command]
-pub fn recheck_accessibility() -> bool {
+pub fn recheck_accessibility(window: tauri::Window) -> bool {
     #[cfg(target_os = "macos")]
-    {
-        macos_shim::is_accessibility_granted()
-    }
+    let granted = macos_shim::is_accessibility_granted();
     #[cfg(not(target_os = "macos"))]
-    {
-        true
+    let granted = true;
+
+    if granted {
+        // Dismiss the onboarding dialog; the overlay stays hidden until the hotkey.
+        let _ = window.hide();
     }
+    granted
 }
 
 #[cfg(test)]
