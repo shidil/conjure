@@ -2,7 +2,7 @@
 
 Spotlight-style prompt-library launcher for macOS. Global hotkey → fuzzy-search prompts → paste at cursor.
 
-**Status:** Phase 8 in progress (polish + signed `.app`). The v2 forward-compat seam is now built and proven: a `PromptAction` trait + `Context` struct in `app-core`, a concrete `PasteAction` in `app-tauri`, and `select_prompt` dispatching by the prompt's `kind` field — so v2's Smithers-style agent actions slot in without a v1 rewrite (see [`crates/app-core/tests/seam.rs`](crates/app-core/tests/seam.rs) and [`app-tauri/examples/v2_seam_proof.rs`](app-tauri/examples/v2_seam_proof.rs)). Phase 7's `<220ms` latency gate is verified on dev-box hardware (median 97.5ms). Remaining: build + ad-hoc-sign the `.app`, install to `/Applications`, reboot-test the hotkey. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
+**Status:** ✅ **v1.0.0 shipped (2026-06-04).** macOS-only Spotlight-style prompt launcher — global hotkey → fuzzy-search → paste at cursor. All 8 phases complete and verified on dev-box hardware (`cargo tauri build` succeeds, paste works end-to-end, hotkey survives reboot from `/Applications`). Latency: ~97ms median (gate `<220ms`). v2 forward-compat seam (`PromptAction` trait + `kind`-dispatch) built and proven. See [`CHANGELOG.md`](CHANGELOG.md). Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
 
 ## Wedge
 
