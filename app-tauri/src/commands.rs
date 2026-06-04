@@ -113,25 +113,46 @@ pub async fn select_prompt(
     // 2. Take the stashed pid (clears it so a missing-pid second invocation is a no-op).
     let pid = state.stashed_pid.lock().ok().and_then(|mut s| s.take());
 
-    // 3. Restore focus → paste. Both are skipped if there is no stashed pid.
-    if let Some(pid) = pid {
-        let restored = macos_shim::restore_focus(pid);
-        if !restored {
-            eprintln!("phase-5: restore_focus({pid}) returned false; skipping paste");
-            return Ok(());
-        }
-        if let Err(e) = macos_shim::paste_text(&prompt.body) {
-            eprintln!("phase-5: paste_text failed: {e}");
-            return Ok(());
-        }
-    } else {
-        eprintln!("phase-5: no stashed pid; nothing to paste into (likely cold-start or rapid re-show)");
+    // No stashed pid → no focus target. Preserve the original observable behavior:
+    // log and bail before any action runs (cold-start or rapid re-show).
+    if pid.is_none() {
+        eprintln!(
+            "phase-8: no stashed pid; nothing to paste into (likely cold-start or rapid re-show)"
+        );
         return Ok(());
     }
 
-    // 4. Best-effort touch. Log on failure, never propagate.
+    // 3. Build the action Context and dispatch by `Frontmatter.kind` through the
+    //    PromptAction trait seam. v1 has one concrete action (PasteAction); v2 slots
+    //    AgentAction into this match WITHOUT touching the trait or this dispatch.
+    let ctx = app_core::Context {
+        prompt: &prompt,
+        focused_app_pid: pid,
+        focused_window_title: None, // v2: per-app routing
+        selection_text: None,       // v2: {{selection}} variable
+    };
+
+    let action: Box<dyn app_core::PromptAction> = match prompt.frontmatter.kind.as_str() {
+        "paste" => Box::new(crate::action::PasteAction),
+        // Unknown / future kinds (incl. v2's reserved "agent"): v1 falls back to
+        // paste but warns. v2 replaces this arm with a real AgentAction dispatch.
+        other => {
+            eprintln!("phase-8: unknown kind '{other}', falling back to paste");
+            Box::new(crate::action::PasteAction)
+        }
+    };
+
+    // Errors propagate from the action; we log and continue — a failed paste must
+    // never crash the app, so we never `?`-propagate to a panic here.
+    if let Err(e) = action.execute(&ctx) {
+        eprintln!("phase-8: action.execute failed: {e}");
+        return Ok(());
+    }
+
+    // 4. Best-effort touch — only after a successful execute, so last_used reflects
+    //    a prompt that was actually used. Log on failure, never propagate.
     if let Err(e) = state.store.touch(&prompt.id) {
-        eprintln!("phase-5: touch({}) failed: {e}", prompt.id);
+        eprintln!("phase-8: touch({}) failed: {e}", prompt.id);
     }
 
     Ok(())

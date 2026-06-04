@@ -3,6 +3,7 @@ use prompt_store::FsPromptStore;
 use tauri::{ActivationPolicy, Manager};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
+pub mod action;
 pub mod bootstrap;
 pub mod commands;
 
