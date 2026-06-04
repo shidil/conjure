@@ -29,6 +29,9 @@ Read `docs/plans/v1.md` before touching code; the spike's `known_gotcha:` items 
 - `ActivationPolicy::Accessory` is essential — without it the focus-return illusion breaks.
 - Focus-settle delay is 150ms (empirically tuned); 30–60ms produces misses.
 - Clipboard restore delay after paste is 200ms.
+- **Accessibility registration (Phase 6 finding):** `AXIsProcessTrusted()` reads the grant *silently* — it never registers the app into System Settings ▸ Privacy & Security ▸ Accessibility. On a fresh install the app is therefore absent from that list, so deep-linking to the pane lands the user on an empty list with no way to enable the permission. The ONLY path that registers the app is `AXIsProcessTrustedWithOptions` with `kAXTrustedCheckOptionPrompt=true` (the prompting variant), which shows the native system dialog AND adds the app to the list. Keep both: the silent `is_accessibility_granted()` for re-checks, and `prompt_accessibility_grant()` for the registration path. Do NOT "simplify" back to silent-check + an `open`-crate deep-link — it's a dead end on first run.
+- **Tauri 2 capability/ACL gate:** core window commands called from the webview (e.g. `getCurrentWindow().hide()`) are denied when no `capabilities/` set is configured, and the rejected promise surfaces as a misleading error. Route window operations through Rust commands (as `hide_overlay` / `recheck_accessibility` do) instead of adding a capability set.
+- **`cargo-tauri` version lockstep:** cargo-tauri hard-fails its preflight if the Rust `tauri` crate and `@tauri-apps/api` differ in minor version. They release in lockstep in Tauri 2 — keep them aligned (e.g. both 2.11.x) or the mandatory `.app` bundle won't build.
 
 ## Out-of-scope for v1 (do not implement)
 
