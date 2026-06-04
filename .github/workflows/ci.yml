@@ -18,8 +18,10 @@ on:
 jobs:
   build-and-lint:
     name: build + lint + unit tests
-    # Runs on every push to main and every PR. This is the real gate.
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    # Runs on every push to main, every PR, and manual dispatch (so a "Run
+    # workflow" click still gets the lint/test gate, not just the informational
+    # timing job). Skipped only on the nightly `schedule` trigger.
+    if: github.event_name != 'schedule'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

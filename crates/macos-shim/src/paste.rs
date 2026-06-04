@@ -34,11 +34,27 @@ fn set_clipboard(clipboard: &mut Clipboard, text: &str) -> anyhow::Result<()> {
 
 /// Construct an Enigo and synthesize a single Cmd+V. The second half of the
 /// paste work unit; contains **no** intentional sleeps.
+///
+/// The Meta (Cmd) modifier is held across the V keypress. If the V click or
+/// any later step fails, we MUST still release Meta — otherwise the Cmd key
+/// stays physically held at the OS level, which wedges the entire system
+/// (every subsequent keystroke is interpreted Cmd-modified), not just this
+/// app. So once Meta is pressed, the press-V/release-Meta pair runs inside a
+/// closure whose error is captured *after* an unconditional Meta release.
 fn synthesize_paste() -> anyhow::Result<()> {
     let mut enigo = Enigo::new(&Settings::default())?;
     enigo.key(Key::Meta, Direction::Press)?;
-    enigo.key(Key::Other(KVK_ANSI_V as u32), Direction::Click)?;
-    enigo.key(Key::Meta, Direction::Release)?;
+
+    // Everything between the Meta press and release goes here. Any error is
+    // held until after we have released Meta below — never early-return with
+    // the modifier still down.
+    let held = enigo.key(Key::Other(KVK_ANSI_V as u32), Direction::Click);
+
+    // Unconditional release: runs whether or not the V click succeeded.
+    let released = enigo.key(Key::Meta, Direction::Release);
+
+    held?;
+    released?;
     tracing::debug!("cmd+v synthesized");
     Ok(())
 }
