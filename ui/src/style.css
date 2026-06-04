@@ -410,3 +410,102 @@ ul.list {
   max-width: 380px;
   margin: 0 auto;
 }
+
+/* ── Onboarding window ──────────────────────────────────────────
+ * Normal-chrome (titled, opaque) one-time dialog — NOT the overlay's
+ * frameless/vibrancy surface. Uses the solid surface fallback since there's
+ * no backdrop to blur. Consumes the same DESIGN.md tokens as the overlay.
+ */
+.onboarding {
+  width: 100vw;
+  height: 100vh;
+  background: var(--surface-solid);
+  color: var(--ink);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--sp-xxxxl) 28px;
+  gap: var(--sp-xl);
+}
+
+.onboarding .badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  background: var(--surface-selected);
+  color: var(--accent-ink);
+  border-radius: var(--r-md);
+  padding: 3px var(--sp-md);
+  font-size: var(--fs-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.onboarding .badge .dot-accent {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  box-shadow: 0 0 8px var(--accent-tint);
+}
+
+.onboarding .copy {
+  align-self: center;
+}
+
+.onboarding h1 {
+  margin: 0 0 var(--sp-sm);
+  font-size: var(--fs-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.onboarding p {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.onboarding .actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-lg);
+}
+
+.onboarding button {
+  appearance: none;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  border-radius: var(--r-md);
+  padding: var(--sp-md) var(--sp-xxl);
+  cursor: default;
+  border: 0;
+}
+
+.onboarding .btn-secondary {
+  background: var(--surface-tag);
+  color: var(--ink);
+}
+
+.onboarding .btn-secondary:hover { background: var(--surface-raised); }
+
+.onboarding .btn-primary {
+  background: var(--accent);
+  color: var(--accent-on);
+  /* Sole element that earns lift per DESIGN.md § Elevation. */
+  box-shadow: 6px 16px -6px color-mix(in oklch, var(--accent) 60%, transparent);
+}
+
+.onboarding .btn-primary:hover { background: var(--accent-strong); }
+
+.onboarding .hint {
+  font-size: var(--fs-meta);
+  color: var(--ink-faint);
+  margin-top: var(--sp-sm);
+  min-height: 1em;
+}

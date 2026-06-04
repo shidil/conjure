@@ -23,6 +23,20 @@
         "resizable": false,
         "skipTaskbar": true,
         "focus": false
+      },
+      {
+        "label": "onboarding",
+        "title": "Welcome to Prompt Launcher",
+        "url": "onboarding.html",
+        "width": 480,
+        "height": 280,
+        "decorations": true,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "visible": false,
+        "center": true,
+        "resizable": false,
+        "skipTaskbar": false
       }
     ],
     "security": {

@@ -8,6 +8,15 @@ export default defineConfig({
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,
+    // Two entry points: the overlay (index.html, default window) and the
+    // first-run onboarding dialog (onboarding.html, the `onboarding` window).
+    // Paths are relative to `root`; no node:path needed (UI has no @types/node).
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        onboarding: "onboarding.html",
+      },
+    },
   },
   clearScreen: false,
   server: {

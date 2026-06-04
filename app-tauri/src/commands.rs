@@ -5,6 +5,13 @@ use search::{Search, SearchHit};
 use serde::Serialize;
 use tauri::Manager;
 
+/// Deep-link that opens System Settings straight to the Accessibility pane.
+/// The `x-apple.systempreferences:` scheme is the documented way to jump to a
+/// specific privacy pane; a typo here would silently open nothing, so it's a
+/// const guarded by a unit test rather than an inline string literal.
+pub const ACCESSIBILITY_SETTINGS_URL: &str =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+
 /// First N chars of a prompt body sent to the webview. Why a DTO: `Prompt` carries
 /// a `PathBuf` (doesn't round-trip cleanly to JS) and the full body is wasted bytes
 /// per keystroke. The webview only needs enough text for a one-line preview.
@@ -147,6 +154,29 @@ pub fn hide_overlay(
     window.hide().map_err(|e| e.to_string())
 }
 
+/// Open System Settings at the Accessibility pane so the user can grant the
+/// permission. Invoked from the onboarding window's "Open Settings" button.
+#[tauri::command]
+pub fn open_accessibility_settings() -> Result<(), String> {
+    open::that(ACCESSIBILITY_SETTINGS_URL).map_err(|e| e.to_string())
+}
+
+/// Re-read the live Accessibility grant. The onboarding window calls this from
+/// its "I've enabled it" button: a `true` means the user toggled the permission
+/// on and the window can dismiss itself. On non-macOS there's no such grant, so
+/// we report `true` (the onboarding flow is macOS-only anyway).
+#[tauri::command]
+pub fn recheck_accessibility() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        macos_shim::is_accessibility_granted()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -275,5 +305,16 @@ mod tests {
         let state = state_with_pid(Some(777));
         clear_stashed_pid(&state);
         assert_eq!(*state.stashed_pid.lock().unwrap(), None);
+    }
+
+    /// Guards against a typo in the Accessibility deep-link — a wrong scheme or
+    /// pane id silently opens nothing rather than erroring, so the literal value
+    /// is pinned here.
+    #[test]
+    fn accessibility_settings_url_is_the_privacy_pane_deeplink() {
+        assert_eq!(
+            ACCESSIBILITY_SETTINGS_URL,
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        );
     }
 }

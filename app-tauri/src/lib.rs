@@ -47,10 +47,26 @@ pub fn run() {
             commands::search,
             commands::select_prompt,
             commands::hide_overlay,
+            commands::open_accessibility_settings,
+            commands::recheck_accessibility,
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(ActivationPolicy::Accessory);
+
+            // First-run onboarding: without the Accessibility grant our synthetic
+            // Cmd+V is silently dropped, so paste would fail invisibly. Surface a
+            // one-time dialog to walk the user through enabling it. Skip entirely
+            // when already granted — the overlay stays hidden until the hotkey.
+            #[cfg(target_os = "macos")]
+            {
+                if !macos_shim::is_accessibility_granted() {
+                    if let Some(win) = app.get_webview_window("onboarding") {
+                        let _ = win.show();
+                        let _ = win.set_focus();
+                    }
+                }
+            }
 
             let root = prompts_root()?;
             let store = FsPromptStore::new(root)?;

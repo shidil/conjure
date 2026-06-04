@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=480,initial-scale=1" />
+    <title>Welcome to Prompt Launcher</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="onboarding" role="dialog" aria-label="Accessibility permission">
+      <span class="badge"><span class="dot-accent"></span>Accessibility</span>
+      <div class="copy">
+        <h1>One quick permission</h1>
+        <p>
+          Prompt Launcher needs Accessibility permission to paste into other
+          apps. Open Settings, enable <strong>prompt-launcher</strong>, then come
+          back and continue.
+        </p>
+        <p class="hint" id="hint" role="status" aria-live="polite"></p>
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" id="open-settings" type="button">
+          Open Settings
+        </button>
+        <button class="btn-primary" id="ive-enabled" type="button">
+          I've enabled it
+        </button>
+      </div>
+    </main>
+    <script type="module" src="/src/onboarding.ts"></script>
+  </body>
+</html>
