@@ -14,11 +14,16 @@ const PREVIEW_LEN: usize = 200;
 /// handed to commands via `tauri::State<'_, AppState>`.
 pub struct AppState {
     /// Filesystem-backed prompt library. Kept around so `select_prompt` can
-    /// re-`list()` to resolve an id (and Phase 5 will call `touch`).
+    /// re-`list()` to resolve an id and `touch` it after a paste.
     pub store: FsPromptStore,
     /// In-memory fuzzy index. Wrapped in a Mutex because `Search::query` takes
     /// `&self` but `Search::update` (hot-reload, Phase 5+) takes `&mut self`.
     pub search: Mutex<Search>,
+    /// Pid of the app that was frontmost when the hotkey fired, stashed before
+    /// the overlay shows (once it shows, *we* are frontmost and the pid is lost).
+    /// Consumed by `select_prompt` to restore focus before pasting; cleared on
+    /// Esc-dismiss so a stale pid never receives a paste.
+    pub stashed_pid: Mutex<Option<i32>>,
 }
 
 impl AppState {
@@ -27,6 +32,7 @@ impl AppState {
         Self {
             store,
             search: Mutex::new(Search::new(prompts)),
+            stashed_pid: Mutex::new(None),
         }
     }
 }
@@ -87,14 +93,37 @@ pub async fn select_prompt(
     let Some(prompt) = prompt else {
         return Err(format!("no prompt with id {id}"));
     };
-    eprintln!("selected: {}", prompt.id);
-    // PHASE 5: paste flow lands here — capture the pre-show frontmost pid,
-    // call macos_shim::restore_focus(pid), macos_shim::paste_text(&prompt.body),
-    // then store.touch(&prompt.id). Phase 4 stops at hide + log so the UI loop
-    // is exercisable independently.
+
+    // 1. Hide overlay first so focus return has a target. (Reversing this lets
+    //    the overlay steal focus back from the target app — spike-verified order.)
     if let Some(win) = app.get_webview_window("overlay") {
         win.hide().map_err(|e| e.to_string())?;
     }
+
+    // 2. Take the stashed pid (clears it so a missing-pid second invocation is a no-op).
+    let pid = state.stashed_pid.lock().ok().and_then(|mut s| s.take());
+
+    // 3. Restore focus → paste. Both are skipped if there is no stashed pid.
+    if let Some(pid) = pid {
+        let restored = macos_shim::restore_focus(pid);
+        if !restored {
+            eprintln!("phase-5: restore_focus({pid}) returned false; skipping paste");
+            return Ok(());
+        }
+        if let Err(e) = macos_shim::paste_text(&prompt.body) {
+            eprintln!("phase-5: paste_text failed: {e}");
+            return Ok(());
+        }
+    } else {
+        eprintln!("phase-5: no stashed pid; nothing to paste into (likely cold-start or rapid re-show)");
+        return Ok(());
+    }
+
+    // 4. Best-effort touch. Log on failure, never propagate.
+    if let Err(e) = state.store.touch(&prompt.id) {
+        eprintln!("phase-5: touch({}) failed: {e}", prompt.id);
+    }
+
     Ok(())
 }
 
@@ -188,5 +217,39 @@ mod tests {
         let search = Search::new(prompts);
         let hits = run_search(&search, "alpha");
         assert_eq!(hits[0].preview, "tiny");
+    }
+
+    /// Build an `AppState` over an empty temp store with the stashed pid preset.
+    /// The temp dir is gone once this returns, which is fine: the pid tests only
+    /// exercise the `stashed_pid` slot, never `list`/`touch`.
+    fn state_with_pid(pid: Option<i32>) -> AppState {
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let store = FsPromptStore::new(dir.path().to_path_buf()).expect("open store");
+        let state = AppState::new(store);
+        *state.stashed_pid.lock().unwrap() = pid;
+        state
+    }
+
+    /// Mirrors `select_prompt` step 2: taking the stashed pid yields it once and
+    /// leaves the slot empty, so a second invocation finds nothing to paste into.
+    #[test]
+    fn taking_stashed_pid_consumes_it() {
+        let state = state_with_pid(Some(4242));
+        let taken = state.stashed_pid.lock().unwrap().take();
+        assert_eq!(taken, Some(4242), "first take returns the stashed pid");
+        assert_eq!(
+            *state.stashed_pid.lock().unwrap(),
+            None,
+            "slot is cleared after take, so a re-select is a no-op"
+        );
+    }
+
+    /// The no-stash branch: with no pid stashed (cold start / rapid re-show),
+    /// taking yields `None` and `select_prompt` bails before any paste.
+    #[test]
+    fn no_stashed_pid_take_yields_none() {
+        let state = state_with_pid(None);
+        let taken = state.stashed_pid.lock().unwrap().take();
+        assert_eq!(taken, None);
     }
 }

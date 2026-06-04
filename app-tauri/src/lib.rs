@@ -25,6 +25,16 @@ pub fn run() {
                 .unwrap()
                 .with_handler(|app, shortcut, event| {
                     if shortcut == &hotkey() && event.state == ShortcutState::Pressed {
+                        // Stash the frontmost pid BEFORE showing the overlay — once we
+                        // show, our process is frontmost and the prior app's pid is gone.
+                        // Failure to capture is a no-op (select_prompt's no-pid branch).
+                        if let Some(pid) = macos_shim::capture_frontmost_pid() {
+                            if let Some(state) = app.try_state::<AppState>() {
+                                if let Ok(mut slot) = state.stashed_pid.lock() {
+                                    *slot = Some(pid);
+                                }
+                            }
+                        }
                         if let Some(win) = app.get_webview_window("overlay") {
                             let _ = win.show();
                             let _ = win.set_focus();
