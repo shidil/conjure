@@ -2,7 +2,7 @@
 
 Spotlight-style prompt-library launcher for macOS. Global hotkey → fuzzy-search prompts → paste at cursor.
 
-**Status:** Phase 5 complete (end-to-end paste flow — global hotkey now replaces text in the prior frontmost app). Phase 6 (Accessibility onboarding + first-run bootstrap) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
+**Status:** Phase 6 complete (Accessibility onboarding + first-run bootstrap — a clean install detects the missing grant, walks the user through enabling it, and seeds `~/.prompts/` with example prompts). Phase 7 (timing harness + `<200ms` CI gate) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
 
 ## Wedge
 
@@ -38,8 +38,8 @@ You use LLM CLIs (Claude Code, ChatGPT, Codex) all day. You have ~50 prompts you
 3. ✅ `nucleo-matcher` search + CLI smoke binary. (commits 0f70d7d, abf8bc1, b22ccfd)
 4. ✅ Webview UI (vanilla TS + Vite, three Tauri commands).
 5. ✅ End-to-end paste flow (capture → hide → restore → paste → touch). (commits 3f61332, 8487166) Smoke-verified across Terminal/TextEdit/browser.
-6. ⏳ Accessibility onboarding + first-run `~/.prompts/` bootstrap. **Next.**
-7. ⏳ Timing harness + `<200ms` CI gate.
+6. ✅ Accessibility onboarding + first-run `~/.prompts/` bootstrap. (commits 96c2447, 9fb2a87, 6926128 + fixes c0715b8, f184713, 9b3bb38, 3a818e4) Fresh-install simulation verified: revoked grant → onboarding window → native permission prompt (registers app + opens Settings, self-dismissing) → grant → 3 example prompts bootstrapped; already-granted relaunch skips onboarding; non-empty relaunch doesn't clobber.
+7. ⏳ Timing harness + `<200ms` CI gate. **Next.**
 8. ⏳ Polish + signed `.app`.
 
 See [`docs/plans/v1.md`](docs/plans/v1.md) for the full plan including exact file paths, code skeletons, verification gates, and forward-compat seams for v2 (Smithers-style agent actions, Linux/Wayland).
