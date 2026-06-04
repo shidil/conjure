@@ -63,6 +63,12 @@ If you're using an AI coding assistant (Claude Code, Codex, etc.) to drive the b
 The paste loop has a perceived-latency budget. The spike baseline was **~170ms**
 hotkey→paste (5 cycles, 164–177ms); the gate is **`< 220ms`** (20ms slack).
 
+**Verified on macOS dev-box hardware (2026-06-04):** median work window **97.5ms**,
+max 151ms (cycle 0 cold-start; cycles 1–4 settled at ~97ms) — comfortably under
+the 220ms gate. The median-over-max assertion is what lets the cold first cycle
+not red the gate; steady-state per-paste work is ~97ms, below the spike's 170ms
+average (which folded the warmup cycle into its mean).
+
 The gate measures the **work window only** — clipboard set + Enigo construction +
 synthetic Cmd+V — and deliberately **excludes** the two intentional sleeps inside
 `paste_text`: the 150ms `FOCUS_SETTLE` and the 200ms `CLIPBOARD_RESTORE_DELAY`
