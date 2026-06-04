@@ -19,6 +19,7 @@ Read `docs/plans/v1.md` before touching code; the spike's `known_gotcha:` items 
 5. **No re-litigating dossier decisions.** Crate choices (`tauri`, `nucleo`, `arboard`, `enigo`, `objc2-app-kit`) are locked by spike + dossier. If you want to swap, raise it as a question — don't unilaterally rewrite.
 6. **Wedge discipline.** v1 is "global hotkey → fuzzy search → paste." Anything outside that wedge (variables, per-app routing, agent workflows, Linux) is v2. The forward-compat seams (`PromptAction` trait + `Context` struct + `PromptStore` trait) exist precisely so v2 doesn't need a v1 rewrite — use them; don't expand them.
 7. **Never modify `~/.prompts/` files outside the explicit `touch(id)` last-used update.** Users own their prompt library; the app touches `last_used` and that's it.
+8. **Git identity.** This repo's build container has no global git config, so default commits land as `hermes-agent <agent@local>`. Always commit with `git -c user.name="shidil" -c user.email="shidil@live.com" commit ...`. If a commit lands with the wrong author, amend with `git commit --amend --reset-author --no-edit` while still local.
 
 ## Locked-in spike findings (do not re-discover)
 
