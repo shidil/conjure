@@ -9,7 +9,7 @@ mod focus;
 mod paste;
 
 #[cfg(target_os = "macos")]
-pub use accessibility::is_accessibility_granted;
+pub use accessibility::{is_accessibility_granted, prompt_accessibility_grant};
 #[cfg(target_os = "macos")]
 pub use focus::{capture_frontmost_pid, restore_focus};
 #[cfg(target_os = "macos")]

@@ -14,3 +14,7 @@ enigo = "0.2"
 arboard = "3"
 tracing = "0.1"
 anyhow = "1"
+# Already in the dependency tree transitively (via arboard/enigo); used directly
+# to build the AXIsProcessTrustedWithOptions options dict (CFDictionary) safely
+# rather than hand-rolling CFDictionaryCreate FFI.
+core-foundation = "0.9"

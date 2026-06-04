@@ -62,6 +62,12 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 if !macos_shim::is_accessibility_granted() {
+                    // Trigger the native prompt AND register this app into the
+                    // Accessibility list — without this the "Open Settings"
+                    // deep-link lands on a pane with no toggle for us (Phase 6
+                    // smoke finding). Returns the current (false) state; we just
+                    // need the registration side effect here.
+                    let _ = macos_shim::prompt_accessibility_grant();
                     if let Some(win) = app.get_webview_window("onboarding") {
                         let _ = win.show();
                         let _ = win.set_focus();
