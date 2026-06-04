@@ -37,6 +37,16 @@ impl AppState {
     }
 }
 
+/// Clear the stashed frontmost pid. Called on Esc-dismiss (`hide_overlay`) so a
+/// subsequent hotkey-fire stashes a fresh pid rather than letting a later
+/// `select_prompt` paste into a now-stale target. Idempotent; a poisoned lock is
+/// treated as already-cleared.
+pub fn clear_stashed_pid(state: &AppState) {
+    if let Ok(mut slot) = state.stashed_pid.lock() {
+        *slot = None;
+    }
+}
+
 /// What the webview receives per hit. Mirrors the `SearchHit { prompt, score }`
 /// shape but flattens the parts the UI actually renders, and clips the body
 /// to a preview.
@@ -128,7 +138,12 @@ pub async fn select_prompt(
 }
 
 #[tauri::command]
-pub fn hide_overlay(window: tauri::Window) -> Result<(), String> {
+pub fn hide_overlay(
+    state: tauri::State<'_, AppState>,
+    window: tauri::Window,
+) -> Result<(), String> {
+    // Esc-style dismissal: clear stashed pid so a subsequent hotkey-fire stashes fresh.
+    clear_stashed_pid(&state);
     window.hide().map_err(|e| e.to_string())
 }
 
@@ -251,5 +266,14 @@ mod tests {
         let state = state_with_pid(None);
         let taken = state.stashed_pid.lock().unwrap().take();
         assert_eq!(taken, None);
+    }
+
+    /// `hide_overlay`'s Esc-safe step: clearing the stash leaves the slot empty so
+    /// an Esc → hotkey-again → select sequence can't paste into a stale pid.
+    #[test]
+    fn clear_stashed_pid_empties_a_set_slot() {
+        let state = state_with_pid(Some(777));
+        clear_stashed_pid(&state);
+        assert_eq!(*state.stashed_pid.lock().unwrap(), None);
     }
 }
