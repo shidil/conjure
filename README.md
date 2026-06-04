@@ -79,7 +79,8 @@ Gatekeeper may warn on first launch. If macOS blocks it, right-click
 # Install a compatible Tauri CLI (2.11.x) if you don't have one.
 cargo install tauri-cli --version '^2.11' --locked
 
-# Build the macOS app bundle. The UI build runs automatically.
+# Build the macOS app bundle. The UI build runs automatically via the
+# beforeBuildCommand hook in tauri.conf.json.
 cd app-tauri
 cargo tauri build
 
