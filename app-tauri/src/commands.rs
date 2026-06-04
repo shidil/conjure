@@ -5,13 +5,6 @@ use search::{Search, SearchHit};
 use serde::Serialize;
 use tauri::Manager;
 
-/// Deep-link that opens System Settings straight to the Accessibility pane.
-/// The `x-apple.systempreferences:` scheme is the documented way to jump to a
-/// specific privacy pane; a typo here would silently open nothing, so it's a
-/// const guarded by a unit test rather than an inline string literal.
-pub const ACCESSIBILITY_SETTINGS_URL: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
-
 /// First N chars of a prompt body sent to the webview. Why a DTO: `Prompt` carries
 /// a `PathBuf` (doesn't round-trip cleanly to JS) and the full body is wasted bytes
 /// per keystroke. The webview only needs enough text for a one-line preview.
@@ -154,11 +147,28 @@ pub fn hide_overlay(
     window.hide().map_err(|e| e.to_string())
 }
 
-/// Open System Settings at the Accessibility pane so the user can grant the
-/// permission. Invoked from the onboarding window's "Open Settings" button.
+/// Trigger the native macOS Accessibility permission prompt. Invoked from the
+/// onboarding window's "Open Settings" button. This does two things a plain
+/// deep-link can't:
+///   1. Registers this app into System Settings ▸ Privacy & Security ▸
+///      Accessibility so there's actually a toggle for the user to flip.
+///   2. Shows the native system dialog whose "Open System Settings" button jumps
+///      straight to that pane AND dismisses the dialog when clicked.
+///
+/// We deliberately do NOT also open a deep-link: the native dialog is the single
+/// settings-opener, so it can't be left orphaned behind a separately-opened
+/// Settings window (the Phase 6 smoke symptom). Returns the current grant state
+/// (false until the user enables it). No-op returning true on non-macOS.
 #[tauri::command]
-pub fn open_accessibility_settings() -> Result<(), String> {
-    open::that(ACCESSIBILITY_SETTINGS_URL).map_err(|e| e.to_string())
+pub fn request_accessibility() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        macos_shim::prompt_accessibility_grant()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
 }
 
 /// Re-read the live Accessibility grant. The onboarding window calls this from
@@ -311,16 +321,5 @@ mod tests {
         let state = state_with_pid(Some(777));
         clear_stashed_pid(&state);
         assert_eq!(*state.stashed_pid.lock().unwrap(), None);
-    }
-
-    /// Guards against a typo in the Accessibility deep-link — a wrong scheme or
-    /// pane id silently opens nothing rather than erroring, so the literal value
-    /// is pinned here.
-    #[test]
-    fn accessibility_settings_url_is_the_privacy_pane_deeplink() {
-        assert_eq!(
-            ACCESSIBILITY_SETTINGS_URL,
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        );
     }
 }

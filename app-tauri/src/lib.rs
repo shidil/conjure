@@ -48,7 +48,7 @@ pub fn run() {
             commands::search,
             commands::select_prompt,
             commands::hide_overlay,
-            commands::open_accessibility_settings,
+            commands::request_accessibility,
             commands::recheck_accessibility,
         ])
         .setup(|app| {
@@ -62,12 +62,12 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 if !macos_shim::is_accessibility_granted() {
-                    // Trigger the native prompt AND register this app into the
-                    // Accessibility list — without this the "Open Settings"
-                    // deep-link lands on a pane with no toggle for us (Phase 6
-                    // smoke finding). Returns the current (false) state; we just
-                    // need the registration side effect here.
-                    let _ = macos_shim::prompt_accessibility_grant();
+                    // Show the explanation window only. The native permission
+                    // prompt (which registers the app + opens Settings) fires
+                    // from the window's "Open Settings" button via
+                    // `request_accessibility`, so the system dialog appears once,
+                    // is the sole path to Settings, and self-dismisses when used
+                    // — no orphaned dialog (Phase 6 smoke finding).
                     if let Some(win) = app.get_webview_window("onboarding") {
                         let _ = win.show();
                         let _ = win.set_focus();

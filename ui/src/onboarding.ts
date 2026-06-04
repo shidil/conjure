@@ -7,9 +7,12 @@ const iveEnabled = document.getElementById("ive-enabled") as HTMLButtonElement;
 const hint = document.getElementById("hint") as HTMLParagraphElement;
 
 openSettings.addEventListener("click", () => {
-  void invoke("open_accessibility_settings").catch((e) => {
-    console.error("open_accessibility_settings failed", e);
-    hint.textContent = "Couldn't open System Settings — open it manually.";
+  // Triggers the native macOS permission dialog. Its "Open System Settings"
+  // button takes the user to the Accessibility pane (where this app is now
+  // listed) and dismisses itself — so no system dialog is left lingering.
+  void invoke("request_accessibility").catch((e) => {
+    console.error("request_accessibility failed", e);
+    hint.textContent = "Couldn't open the permission prompt — open System Settings manually.";
   });
 });
 
