@@ -26,6 +26,20 @@ pub fn run() {
                 .unwrap()
                 .with_handler(|app, shortcut, event| {
                     if shortcut == &hotkey() && event.state == ShortcutState::Pressed {
+                        // Block usage until Accessibility is granted (docs/plans/v1.md):
+                        // without the grant, synthetic Cmd+V is silently dropped, so
+                        // summoning the overlay is a dead-end. Re-surface the onboarding
+                        // window instead so the press isn't an unexplained no-op. The
+                        // check is live, so the hotkey starts working the moment the
+                        // user grants the permission.
+                        #[cfg(target_os = "macos")]
+                        if !macos_shim::is_accessibility_granted() {
+                            if let Some(win) = app.get_webview_window("onboarding") {
+                                let _ = win.show();
+                                let _ = win.set_focus();
+                            }
+                            return;
+                        }
                         // Stash the frontmost pid BEFORE showing the overlay — once we
                         // show, our process is frontmost and the prior app's pid is gone.
                         // Failure to capture is a no-op (select_prompt's no-pid branch).
