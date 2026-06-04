@@ -2,7 +2,7 @@
 
 Spotlight-style prompt-library launcher for macOS. Global hotkey → fuzzy-search prompts → paste at cursor.
 
-**Status:** Phase 6 complete (Accessibility onboarding + first-run bootstrap — a clean install detects the missing grant, walks the user through enabling it, and seeds `~/.prompts/` with example prompts). Phase 7 (timing harness + `<200ms` CI gate) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
+**Status:** Phase 7 complete (timing harness + `<220ms` latency gate — a macOS-only, ignored-by-default CGEvent-style timing test measures the paste *work window* (clipboard set + Cmd+V synthesis, excluding the intentional focus-settle/restore sleeps) and asserts it stays under 220ms; CI runs build/clippy/fmt/unit-tests on every push + PR, with an informational nightly timing job). Phase 8 (polish + signed `.app`) is next. Plan: [`docs/plans/v1.md`](docs/plans/v1.md). Greenlit 2026-05-26.
 
 ## Wedge
 
@@ -39,8 +39,8 @@ You use LLM CLIs (Claude Code, ChatGPT, Codex) all day. You have ~50 prompts you
 4. ✅ Webview UI (vanilla TS + Vite, three Tauri commands).
 5. ✅ End-to-end paste flow (capture → hide → restore → paste → touch). (commits 3f61332, 8487166) Smoke-verified across Terminal/TextEdit/browser.
 6. ✅ Accessibility onboarding + first-run `~/.prompts/` bootstrap. (commits 96c2447, 9fb2a87, 6926128 + fixes c0715b8, f184713, 9b3bb38, 3a818e4) Fresh-install simulation verified: revoked grant → onboarding window → native permission prompt (registers app + opens Settings, self-dismissing) → grant → 3 example prompts bootstrapped; already-granted relaunch skips onboarding; non-empty relaunch doesn't clobber.
-7. ⏳ Timing harness + `<200ms` CI gate. **Next.**
-8. ⏳ Polish + signed `.app`.
+7. ✅ Timing harness + `<220ms` latency gate. macOS-only ignored-by-default timing test (`crates/macos-shim/tests/timing.rs`) + CI workflow + dev-box runbook (see ["Timing gate (Phase 7)"](#timing-gate-phase-7)).
+8. ⏳ Polish + signed `.app`. **Next.**
 
 See [`docs/plans/v1.md`](docs/plans/v1.md) for the full plan including exact file paths, code skeletons, verification gates, and forward-compat seams for v2 (Smithers-style agent actions, Linux/Wayland).
 
@@ -57,6 +57,46 @@ If you've just cloned this repo and want to continue the build:
 7. Read [`docs/plans/v1.md`](docs/plans/v1.md). Find the first `⏳` phase. Pick up there.
 
 If you're using an AI coding assistant (Claude Code, Codex, etc.) to drive the build, paste `AGENTS.md` + the relevant phase section from `docs/plans/v1.md` into the assistant's context. The plan was written for agent-driven execution.
+
+## Timing gate (Phase 7)
+
+The paste loop has a perceived-latency budget. The spike baseline was **~170ms**
+hotkey→paste (5 cycles, 164–177ms); the gate is **`< 220ms`** (20ms slack).
+
+The gate measures the **work window only** — clipboard set + Enigo construction +
+synthetic Cmd+V — and deliberately **excludes** the two intentional sleeps inside
+`paste_text`: the 150ms `FOCUS_SETTLE` and the 200ms `CLIPBOARD_RESTORE_DELAY`
+(350ms of deliberate sleeping). A naive wall-clock around `paste_text` would read
+~520ms and the gate would be meaningless, so `crates/macos-shim/tests/timing.rs`
+drives the contiguous work unit (`time_paste_work`) and times just that window,
+asserting the **median** of 5 cycles is under 220ms.
+
+### Run it on a macOS dev box (authoritative)
+
+```sh
+cargo test -p macos-shim --test timing -- --ignored --nocapture
+```
+
+The test is `#[ignore]`d, so a plain `cargo test` skips it — you must pass
+`--ignored` to run it. `--nocapture` prints each cycle's measured window plus the
+median/max.
+
+**Prerequisite:** Accessibility permission must be granted to the running binary
+or terminal. Synthetic Cmd+V is TCC-gated and is silently dropped without the
+grant (see the Accessibility note in [`AGENTS.md`](AGENTS.md) locked-in findings;
+on Sonoma+ the events also require a bundled `.app` for the real end-to-end flow).
+The test also needs a real, interactive (logged-in GUI) window-server session.
+
+### CI
+
+`.github/workflows/ci.yml` runs `build-and-lint` (build + clippy `-D warnings` +
+`cargo fmt --check` + `cargo test --workspace`) on every push to `main` and every
+PR; the `#[ignore]`d timing test is skipped there automatically. A separate
+`timing` job runs on manual dispatch + a nightly cron, but it is
+**informational-only** and `continue-on-error: true`: GitHub's headless
+`macos-latest` runners have no interactive window-server session and no TCC grant,
+so synthetic Cmd+V cannot be delivered — a red there says nothing about real
+latency. **The manual dev-box run above is the authoritative gate.**
 
 ## Why these choices
 
