@@ -1,3 +1,80 @@
 //! XDG-located, TOML-backed user config for Conjure (v1.1).
 //! Pure: no platform or GUI deps. Strings in, strings/numbers out —
 //! the parse into tauri/enigo types happens in app-tauri.
+
+/// Top-level user configuration. Every field has a `Default` that reproduces
+/// v1's hard-coded values, so a missing file or any missing field falls back
+/// to the shipped behavior (the zero-config invariant).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Config {
+    pub hotkey: HotkeyConfig,
+    pub storage: StorageConfig,
+    pub advanced: AdvancedConfig,
+}
+
+/// Global-hotkey binding, as raw strings. The parse into
+/// `tauri_plugin_global_shortcut::{Modifiers, Code}` happens in `app-tauri`
+/// (keeps this crate platform-free).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct HotkeyConfig {
+    /// Any of: `super`, `shift`, `alt`, `control`.
+    pub modifiers: Vec<String>,
+    /// A `tauri_plugin_global_shortcut` `Code` name, e.g. `Space`, `KeyP`.
+    pub key: String,
+}
+
+/// Prompt-library location.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct StorageConfig {
+    /// Path to the prompt library; a leading `~/` is expanded by
+    /// [`expand_tilde`]. Defaults to `~/.prompts`.
+    pub prompts_path: String,
+}
+
+/// Hidden / advanced knobs — undocumented, ship-hidden per the roadmap.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct AdvancedConfig {
+    /// Focus-settle delay before synthetic Cmd+V, in milliseconds.
+    /// Empirically tuned to 150ms (spike-validated); exposed only as an
+    /// advanced override for machines that miss pastes.
+    pub focus_settle_ms: u64,
+}
+
+impl Default for HotkeyConfig {
+    fn default() -> Self {
+        Self {
+            modifiers: vec!["super".into(), "shift".into()],
+            key: "Space".into(),
+        }
+    }
+}
+
+impl Default for StorageConfig {
+    fn default() -> Self {
+        Self {
+            prompts_path: "~/.prompts".into(),
+        }
+    }
+}
+
+impl Default for AdvancedConfig {
+    fn default() -> Self {
+        Self {
+            focus_settle_ms: 150,
+        }
+    }
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            hotkey: HotkeyConfig::default(),
+            storage: StorageConfig::default(),
+            advanced: AdvancedConfig::default(),
+        }
+    }
+}
