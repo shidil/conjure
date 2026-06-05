@@ -1,5 +1,6 @@
-use config::Config;
+use config::{Config, HotkeyConfig};
 use prompt_store::FsPromptStore;
+use std::str::FromStr;
 use tauri::{ActivationPolicy, Manager};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
@@ -16,6 +17,37 @@ fn hotkey() -> Shortcut {
 /// Resolve the prompt library root from config (tilde-expanded).
 pub fn resolve_prompts_root(cfg: &Config) -> std::path::PathBuf {
     config::expand_tilde(&cfg.storage.prompts_path)
+}
+
+fn modifier_from_str(tok: &str) -> Option<Modifiers> {
+    match tok.to_ascii_lowercase().as_str() {
+        "super" | "cmd" | "command" => Some(Modifiers::SUPER),
+        "shift" => Some(Modifiers::SHIFT),
+        "alt" | "option" => Some(Modifiers::ALT),
+        "control" | "ctrl" => Some(Modifiers::CONTROL),
+        _ => None,
+    }
+}
+
+/// Parse a `HotkeyConfig` (strings) into a `Shortcut`. Any unrecognized
+/// modifier or key, or an empty modifier list, falls back to the v1 default
+/// (`Cmd+Shift+Space`) so a TOML typo never bricks the launcher.
+pub fn parse_hotkey(hk: &HotkeyConfig) -> Shortcut {
+    if hk.modifiers.is_empty() {
+        return hotkey();
+    }
+    let mut mods = Modifiers::empty();
+    for m in &hk.modifiers {
+        match modifier_from_str(m) {
+            Some(bit) => mods |= bit,
+            None => return hotkey(),
+        }
+    }
+    let code = match Code::from_str(&hk.key) {
+        Ok(c) => c,
+        Err(_) => return hotkey(),
+    };
+    Shortcut::new(Some(mods), code)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
