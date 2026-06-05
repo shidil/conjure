@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=520,initial-scale=1" />
+    <title>Conjure Settings</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="settings" role="dialog" aria-label="Settings">
+      <header class="settings-header">
+        <h1>Settings</h1>
+      </header>
+
+      <form id="settings-form" class="settings-form" autocomplete="off">
+        <section class="settings-section" aria-labelledby="hotkey-h">
+          <h2 id="hotkey-h">Global hotkey</h2>
+          <div class="hotkey-row">
+            <label class="chk"><input type="checkbox" name="mod-super" />Cmd</label>
+            <label class="chk"><input type="checkbox" name="mod-shift" />Shift</label>
+            <label class="chk"><input type="checkbox" name="mod-alt" />Alt</label>
+            <label class="chk"><input type="checkbox" name="mod-control" />Ctrl</label>
+            <label class="field">
+              <span>Key</span>
+              <input type="text" name="key" placeholder="Space" />
+            </label>
+          </div>
+          <p class="muted">
+            Key uses
+            <a
+              href="https://docs.rs/tauri-plugin-global-shortcut/2/tauri_plugin_global_shortcut/enum.Code.html"
+              target="_blank"
+              rel="noreferrer"
+              >tauri Code names</a
+            >
+            — e.g. <code>Space</code>, <code>KeyP</code>, <code>F1</code>.
+          </p>
+        </section>
+
+        <section class="settings-section" aria-labelledby="storage-h">
+          <h2 id="storage-h">Library</h2>
+          <label class="field">
+            <span>Prompts folder</span>
+            <input type="text" name="prompts_path" placeholder="~/.prompts" />
+          </label>
+          <p class="muted">Changes apply on next launch.</p>
+        </section>
+
+        <details class="settings-section">
+          <summary>Advanced</summary>
+          <label class="field">
+            <span>Focus-settle delay (ms)</span>
+            <input type="number" name="focus_settle_ms" min="0" max="2000" step="5" />
+          </label>
+          <p class="muted">
+            Pause between focus restore and the synthetic paste. Default 150 ms.
+          </p>
+        </details>
+
+        <footer class="settings-actions">
+          <p class="hint" id="status" role="status" aria-live="polite"></p>
+          <button class="btn-primary" type="submit">Save</button>
+        </footer>
+      </form>
+    </main>
+    <script type="module" src="/src/settings.ts"></script>
+  </body>
+</html>

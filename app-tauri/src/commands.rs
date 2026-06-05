@@ -219,6 +219,73 @@ pub fn request_accessibility() -> bool {
     }
 }
 
+/// Read the on-disk config and return it (JSON-encoded to the webview).
+/// A missing file yields v1 defaults — preserves the zero-config invariant
+/// (see config crate). Parse errors surface as a string for the UI.
+#[tauri::command]
+pub fn get_config() -> Result<config::Config, String> {
+    config::load().map_err(|e| format!("{e}"))
+}
+
+/// Persist a `Config` from the settings webview, then apply what can be
+/// applied live (hotkey re-registration, focus-settle delay) and report
+/// whether anything requires a restart (storage path change — the prompt
+/// store is built once at launch).
+///
+/// On any failure, the on-disk file is the source of truth — a save error
+/// is returned and the in-memory state is left untouched.
+#[tauri::command]
+pub fn set_config(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    cfg: config::Config,
+) -> Result<SetConfigResult, String> {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+
+    let old_storage = {
+        // Snapshot the old storage path for the restart-required check
+        // before we touch anything else.
+        config::load().unwrap_or_default().storage.prompts_path
+    };
+
+    config::save(&cfg).map_err(|e| format!("save failed: {e}"))?;
+
+    // Apply focus-settle live.
+    if let Ok(mut slot) = state.focus_settle.lock() {
+        *slot = Duration::from_millis(cfg.advanced.focus_settle_ms);
+    }
+
+    // Try live hotkey re-register. If anything fails we fall back to
+    // "restart to apply" — the save itself already landed.
+    let new_shortcut = crate::parse_hotkey(&cfg.hotkey);
+    let mut hotkey_restart_required = false;
+    let old_shortcut = state.shortcut.lock().ok().map(|g| *g);
+    let gs = app.global_shortcut();
+    if let Some(old) = old_shortcut {
+        if old != new_shortcut {
+            let unreg = gs.unregister(old);
+            let reg = gs.register(new_shortcut);
+            if unreg.is_err() || reg.is_err() {
+                hotkey_restart_required = true;
+            }
+            if let Ok(mut slot) = state.shortcut.lock() {
+                *slot = new_shortcut;
+            }
+        }
+    }
+
+    let storage_restart_required = old_storage != cfg.storage.prompts_path;
+
+    Ok(SetConfigResult {
+        restart_required: hotkey_restart_required || storage_restart_required,
+    })
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SetConfigResult {
+    pub restart_required: bool,
+}
+
 /// Re-read the live Accessibility grant. The onboarding window calls this from
 /// its "I've enabled it" button. When granted, this hides the onboarding window
 /// itself (Rust-side, mirroring `hide_overlay`) and returns `true` — the JS side

@@ -74,7 +74,15 @@ pub fn run() {
                 .with_shortcut(shortcut)
                 .unwrap()
                 .with_handler(move |app, sc, event| {
-                    if sc == &shortcut && event.state == ShortcutState::Pressed {
+                    // Source of truth for the active shortcut is AppState so
+                    // Phase G's live re-register (set_config) actually fires
+                    // the handler against the NEW key. The startup-captured
+                    // `shortcut` is only the initial registration value.
+                    let current = app
+                        .try_state::<AppState>()
+                        .and_then(|s| s.shortcut.lock().ok().map(|g| *g))
+                        .unwrap_or(shortcut);
+                    if sc == &current && event.state == ShortcutState::Pressed {
                         // Block usage until Accessibility is granted (docs/plans/v1.md):
                         // without the grant, synthetic Cmd+V is silently dropped, so
                         // summoning the overlay is a dead-end. Re-surface the onboarding
@@ -117,6 +125,8 @@ pub fn run() {
             commands::hide_overlay,
             commands::request_accessibility,
             commands::recheck_accessibility,
+            commands::get_config,
+            commands::set_config,
         ])
         .setup(move |app| {
             #[cfg(target_os = "macos")]

@@ -38,6 +38,20 @@
         "center": true,
         "resizable": false,
         "skipTaskbar": false
+      },
+      {
+        "label": "settings",
+        "title": "Conjure Settings",
+        "url": "settings.html",
+        "width": 520,
+        "height": 520,
+        "decorations": true,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "visible": false,
+        "center": true,
+        "resizable": true,
+        "skipTaskbar": false
       }
     ],
     "security": {
