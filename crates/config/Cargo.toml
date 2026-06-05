@@ -1,0 +1,16 @@
+[package]
+name = "config"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+xdg = "3.0.0"
+anyhow = "1"
+
+[dev-dependencies]
+tempfile = "3"
