@@ -1,4 +1,5 @@
 use std::sync::Mutex;
+use std::time::Duration;
 
 use prompt_store::FsPromptStore;
 use search::{Search, SearchHit};
@@ -30,16 +31,21 @@ pub struct AppState {
     /// value, so they cannot drift apart. Mutex so Phase G can swap it on
     /// live re-registration from the settings UI.
     pub shortcut: Mutex<Shortcut>,
+    /// Focus-settle delay applied between focus restore and the synthetic
+    /// Cmd+V. Sourced from `config.advanced.focus_settle_ms`; Mutex so
+    /// Phase G can swap it from the settings UI without a relaunch.
+    pub focus_settle: Mutex<Duration>,
 }
 
 impl AppState {
-    pub fn new(store: FsPromptStore, shortcut: Shortcut) -> Self {
+    pub fn new(store: FsPromptStore, shortcut: Shortcut, focus_settle: Duration) -> Self {
         let prompts = store.list();
         Self {
             store,
             search: Mutex::new(Search::new(prompts)),
             stashed_pid: Mutex::new(None),
             shortcut: Mutex::new(shortcut),
+            focus_settle: Mutex::new(focus_settle),
         }
     }
 }
@@ -139,13 +145,18 @@ pub async fn select_prompt(
         selection_text: None,       // v2: {{selection}} variable
     };
 
+    let focus_settle = state
+        .focus_settle
+        .lock()
+        .map(|g| *g)
+        .unwrap_or(Duration::from_millis(150));
     let action: Box<dyn app_core::PromptAction> = match prompt.frontmatter.kind.as_str() {
-        "paste" => Box::new(crate::action::PasteAction),
+        "paste" => Box::new(crate::action::PasteAction { focus_settle }),
         // Unknown / future kinds (incl. v2's reserved "agent"): v1 falls back to
         // paste but warns. v2 replaces this arm with a real AgentAction dispatch.
         other => {
             eprintln!("phase-8: unknown kind '{other}', falling back to paste");
-            Box::new(crate::action::PasteAction)
+            Box::new(crate::action::PasteAction { focus_settle })
         }
     };
 
@@ -319,7 +330,9 @@ mod tests {
         let dir = tempfile::tempdir().expect("create temp dir");
         let store = FsPromptStore::new(dir.path().to_path_buf()).expect("open store");
         let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
-        let state = AppState::new(store, shortcut);
+        // Disambiguate: the test module imports chrono::Duration above; we want
+        // the std one to match AppState::new's signature.
+        let state = AppState::new(store, shortcut, std::time::Duration::from_millis(150));
         *state.stashed_pid.lock().unwrap() = pid;
         state
     }

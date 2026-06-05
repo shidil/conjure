@@ -79,7 +79,10 @@ fn main() {
         focused_window_title: None,
         selection_text: None,
     };
-    let paste_dyn: &dyn PromptAction = &PasteAction;
+    let paste = PasteAction {
+        focus_settle: std::time::Duration::from_millis(150),
+    };
+    let paste_dyn: &dyn PromptAction = &paste;
     paste_dyn
         .execute(&paste_ctx)
         .expect("PasteAction no-ops without a pid");

@@ -5,7 +5,7 @@
 //! `< 220ms` (20ms slack over the spike baseline of ~170ms, bench: 5 cycles,
 //! 164–177ms). It deliberately drives [`macos_shim::time_paste_work`], the
 //! contiguous work unit, rather than [`macos_shim::paste_text`]: `paste_text`
-//! bundles a 150ms `FOCUS_SETTLE` sleep and a 200ms `CLIPBOARD_RESTORE_DELAY`
+//! bundles a 150ms `DEFAULT_FOCUS_SETTLE` sleep and a 200ms `CLIPBOARD_RESTORE_DELAY`
 //! tail inside itself (350ms of deliberate sleeping), so a naive wall-clock
 //! around it would read ~520ms and the latency gate would be meaningless. We
 //! time only the real work.

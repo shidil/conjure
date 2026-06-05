@@ -1,6 +1,7 @@
 use config::{Config, HotkeyConfig};
 use prompt_store::FsPromptStore;
 use std::str::FromStr;
+use std::time::Duration;
 use tauri::{ActivationPolicy, Manager};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
@@ -59,6 +60,7 @@ pub fn run() {
     // back to v1 defaults — the zero-config invariant.
     let cfg = config::load().unwrap_or_default();
     let shortcut = parse_hotkey(&cfg.hotkey);
+    let focus_settle = Duration::from_millis(cfg.advanced.focus_settle_ms);
 
     tauri::Builder::default()
         .plugin(
@@ -138,7 +140,7 @@ pub fn run() {
             if let Err(e) = bootstrap::bootstrap_examples_if_empty(&store) {
                 eprintln!("phase-6: bootstrap_examples_if_empty failed: {e}");
             }
-            app.manage(AppState::new(store, shortcut));
+            app.manage(AppState::new(store, shortcut, focus_settle));
             Ok(())
         })
         .run(tauri::generate_context!())

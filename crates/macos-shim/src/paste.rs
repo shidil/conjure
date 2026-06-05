@@ -8,13 +8,15 @@ use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 /// enigo 0.2 Key::Unicode('v') traps with SIGTRAP when Cmd is held.
 const KVK_ANSI_V: u16 = 9;
 
-/// Focus-settle delay before synthesizing Cmd+V.
+/// Default focus-settle delay before synthesizing Cmd+V.
 ///
 /// 150ms is empirically tuned (spike-validated); 30–60ms produces misses
 /// because the previously-focused app has not fully reclaimed key focus yet.
-/// Named so the timing harness can subtract it from any wall-clock window
-/// instead of treating it as a magic number.
-pub const FOCUS_SETTLE: Duration = Duration::from_millis(150);
+/// v1.1 makes the runtime value configurable via `config.advanced.focus_settle_ms`,
+/// but the **default constant** is preserved so the timing harness can keep
+/// subtracting a *known* value from any wall-clock window — production may
+/// vary it; the gate math must not.
+pub const DEFAULT_FOCUS_SETTLE: Duration = Duration::from_millis(150);
 
 /// Delay after the synthetic paste before restoring the prior clipboard.
 ///
@@ -59,16 +61,17 @@ fn synthesize_paste() -> anyhow::Result<()> {
     Ok(())
 }
 
-pub fn paste_text(text: &str) -> anyhow::Result<()> {
+pub fn paste_text(text: &str, focus_settle: Duration) -> anyhow::Result<()> {
     let mut clipboard = Clipboard::new()?;
     let prior = clipboard.get_text().ok();
 
     // ORDERING PRESERVED verbatim from the pre-refactor inline version:
-    //   get prior -> set clipboard -> sleep(FOCUS_SETTLE) -> Cmd+V -> sleep+restore.
+    //   get prior -> set clipboard -> sleep(focus_settle) -> Cmd+V -> sleep+restore.
     set_clipboard(&mut clipboard, text)?;
 
-    // Wait for focus to settle before synthesizing Cmd+V (150ms — spike).
-    thread::sleep(FOCUS_SETTLE);
+    // Wait for focus to settle before synthesizing Cmd+V. Default 150ms (spike);
+    // production passes the value from config.advanced.focus_settle_ms.
+    thread::sleep(focus_settle);
     synthesize_paste()?;
 
     // Restore prior clipboard after paste settles (200ms — spike).

@@ -7,6 +7,8 @@
 //! (`PromptAction` + `Context`), `app-tauri` provides the macOS-effectful impl.
 
 use app_core::{Context, PromptAction};
+use config::Config;
+use std::time::Duration;
 
 /// v1's sole `PromptAction`: restore focus to the previously-frontmost app and
 /// synthesize Cmd+V to paste the prompt body. macOS-effectful.
@@ -31,7 +33,24 @@ use app_core::{Context, PromptAction};
 ///
 /// On non-macOS this compiles to a stub that returns `Ok(())` (mirrors the
 /// existing `cfg` pattern in `commands.rs`), so the crate typechecks on Linux.
-pub struct PasteAction;
+///
+/// `focus_settle` is threaded in from `config.advanced.focus_settle_ms` at app
+/// startup, so it stays a runtime value end-to-end. The timing harness keeps
+/// using `macos_shim::DEFAULT_FOCUS_SETTLE` directly so its gate math stays
+/// pinned to a *known* delay regardless of what the user has configured.
+pub struct PasteAction {
+    pub focus_settle: Duration,
+}
+
+impl PasteAction {
+    /// Build a `PasteAction` from a `Config`, reading the focus-settle delay
+    /// from `advanced.focus_settle_ms`.
+    pub fn from_config(cfg: &Config) -> Self {
+        Self {
+            focus_settle: Duration::from_millis(cfg.advanced.focus_settle_ms),
+        }
+    }
+}
 
 impl PromptAction for PasteAction {
     fn execute(&self, ctx: &Context<'_>) -> anyhow::Result<()> {
@@ -50,7 +69,7 @@ impl PromptAction for PasteAction {
                 anyhow::bail!("restore_focus({pid}) returned false; skipping paste");
             }
             // Propagate paste errors; the caller logs, skips touch, and continues.
-            macos_shim::paste_text(&ctx.prompt.body)?;
+            macos_shim::paste_text(&ctx.prompt.body, self.focus_settle)?;
             Ok(())
         }
 

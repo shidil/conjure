@@ -19,4 +19,4 @@ pub use paste::paste_text;
 // the macOS-gated integration test in `tests/timing.rs` (which sees only the
 // crate's public API) can wall-clock the real work. Not a supported API.
 #[cfg(target_os = "macos")]
-pub use paste::{time_paste_work, CLIPBOARD_RESTORE_DELAY, FOCUS_SETTLE};
+pub use paste::{time_paste_work, CLIPBOARD_RESTORE_DELAY, DEFAULT_FOCUS_SETTLE};
