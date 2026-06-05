@@ -29,6 +29,34 @@ pub fn config_path() -> Result<PathBuf> {
     Ok(dirs.place_config_file("config.toml")?)
 }
 
+/// Load config from an explicit path. An absent file yields [`Config::default`]
+/// (the zero-config invariant); a present-but-malformed file is a hard error so
+/// a typo is loud rather than silently reverting to defaults.
+pub fn load_from(path: &std::path::Path) -> Result<Config> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(toml::from_str(&text)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Load config from the resolved XDG path.
+pub fn load() -> Result<Config> {
+    load_from(&config_path()?)
+}
+
+/// Write `cfg` to `path` as pretty TOML.
+pub fn save_to(path: &std::path::Path, cfg: &Config) -> Result<()> {
+    let text = toml::to_string_pretty(cfg)?;
+    std::fs::write(path, text)?;
+    Ok(())
+}
+
+/// Save config to the resolved XDG path.
+pub fn save(cfg: &Config) -> Result<()> {
+    save_to(&config_path()?, cfg)
+}
+
 /// Top-level user configuration. Every field has a `Default` that reproduces
 /// v1's hard-coded values, so a missing file or any missing field falls back
 /// to the shipped behavior (the zero-config invariant).
