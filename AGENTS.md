@@ -3,11 +3,8 @@
 ## Authoritative sources
 
 - **Architecture map:** `docs/ARCHITECTURE.md` (in-repo, canonical) — high-level crate boundaries, the dispatch seam, the paste flow, and a "where things live" index. Read this first to orient before touching code; keep it current when you change a crate boundary or the dispatch/paste flow.
-- **Implementation plan:** `docs/plans/v1.md` (in-repo, canonical). Also mirrored at `~/.hermes/plans/2026-05-26-prompt-launcher-v1.md` on the controller machine where this was greenlit.
+- **Implementation plans:** `docs/plans/*.md` (in-repo, canonical).
 - **Visual design spec:** `docs/DESIGN.md` (in-repo, canonical) — Google DESIGN.md format. Tokens, components, contrast rules. Reference HTML at `~/code/prompt-launcher-design/Prompt Launcher Overlay.html` (controller machine) is a tweakable visual proof; the spec file is the binding contract. Phase 4 UI work MUST consume `docs/DESIGN.md`. Lint with `npx -y @google/design.md lint docs/DESIGN.md` after any change; CI gate is "zero warnings" because WCAG warnings are the load-bearing reason this file exists.
-- **Dossier:** `~/.hermes/ideas/research/007-prompt-library-launcher.md` (controller machine only — paste into your agent's context if needed).
-- **Spike README:** `~/spikes/prompt-launcher-core/001-hotkey-paste-loop/README.md` (lives on shidil's macOS dev box; a mirror also exists on the controller machine).
-- **Backlog entry:** `~/.hermes/ideas/backlog.md` #007 YAML (controller machine — contains `stack_choice`, `macos_integration_shape`, `known_gotcha:` fields).
 
 Read `docs/plans/v1.md` before touching code; the spike's `known_gotcha:` items are reproduced both in that plan and below ("Locked-in spike findings"). The plan is the canonical reference for phase shape, task structure, and verification gates.
 
@@ -20,7 +17,6 @@ Read `docs/plans/v1.md` before touching code; the spike's `known_gotcha:` items 
 5. **No re-litigating dossier decisions.** Crate choices (`tauri`, `nucleo`, `arboard`, `enigo`, `objc2-app-kit`) are locked by spike + dossier. If you want to swap, raise it as a question — don't unilaterally rewrite.
 6. **Wedge discipline.** v1 is "global hotkey → fuzzy search → paste." Anything outside that wedge (variables, per-app routing, agent workflows, Linux) is v2. The forward-compat seams (`PromptAction` trait + `Context` struct + `PromptStore` trait) exist precisely so v2 doesn't need a v1 rewrite — use them; don't expand them.
 7. **Never modify `~/.prompts/` files outside the explicit `touch(id)` last-used update.** Users own their prompt library; the app touches `last_used` and that's it.
-8. **Git identity.** This repo's build container has no global git config, so default commits land as `hermes-agent <agent@local>`. Always commit with `git -c user.name="shidil" -c user.email="shidil@live.com" commit ...`. If a commit lands with the wrong author, amend with `git commit --amend --reset-author --no-edit` while still local.
 
 ## Locked-in spike findings (do not re-discover)
 
