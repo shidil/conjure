@@ -10,7 +10,9 @@ pub mod commands;
 
 use commands::AppState;
 
-fn hotkey() -> Shortcut {
+/// The v1 default global hotkey — `Cmd+Shift+Space`. Returned by `parse_hotkey`
+/// on any unrecognized token so a TOML typo can never brick the launcher.
+fn default_hotkey() -> Shortcut {
     Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space)
 }
 
@@ -34,31 +36,37 @@ fn modifier_from_str(tok: &str) -> Option<Modifiers> {
 /// (`Cmd+Shift+Space`) so a TOML typo never bricks the launcher.
 pub fn parse_hotkey(hk: &HotkeyConfig) -> Shortcut {
     if hk.modifiers.is_empty() {
-        return hotkey();
+        return default_hotkey();
     }
     let mut mods = Modifiers::empty();
     for m in &hk.modifiers {
         match modifier_from_str(m) {
             Some(bit) => mods |= bit,
-            None => return hotkey(),
+            None => return default_hotkey(),
         }
     }
     let code = match Code::from_str(&hk.key) {
         Ok(c) => c,
-        Err(_) => return hotkey(),
+        Err(_) => return default_hotkey(),
     };
     Shortcut::new(Some(mods), code)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Load config once at startup so the hotkey, storage path, and (Phase D)
+    // focus-settle all see the same values. Missing or partial config falls
+    // back to v1 defaults — the zero-config invariant.
+    let cfg = config::load().unwrap_or_default();
+    let shortcut = parse_hotkey(&cfg.hotkey);
+
     tauri::Builder::default()
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_shortcut(hotkey())
+                .with_shortcut(shortcut)
                 .unwrap()
-                .with_handler(|app, shortcut, event| {
-                    if shortcut == &hotkey() && event.state == ShortcutState::Pressed {
+                .with_handler(move |app, sc, event| {
+                    if sc == &shortcut && event.state == ShortcutState::Pressed {
                         // Block usage until Accessibility is granted (docs/plans/v1.md):
                         // without the grant, synthetic Cmd+V is silently dropped, so
                         // summoning the overlay is a dead-end. Re-surface the onboarding
@@ -98,7 +106,7 @@ pub fn run() {
             commands::request_accessibility,
             commands::recheck_accessibility,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(ActivationPolicy::Accessory);
 
@@ -122,7 +130,6 @@ pub fn run() {
                 }
             }
 
-            let cfg = config::load().unwrap_or_default();
             let root = resolve_prompts_root(&cfg);
             let store = FsPromptStore::new(root)?;
             // First-run seed: drop the bundled examples in when the library is
@@ -131,7 +138,7 @@ pub fn run() {
             if let Err(e) = bootstrap::bootstrap_examples_if_empty(&store) {
                 eprintln!("phase-6: bootstrap_examples_if_empty failed: {e}");
             }
-            app.manage(AppState::new(store));
+            app.manage(AppState::new(store, shortcut));
             Ok(())
         })
         .run(tauri::generate_context!())

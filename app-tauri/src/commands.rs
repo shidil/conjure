@@ -4,6 +4,7 @@ use prompt_store::FsPromptStore;
 use search::{Search, SearchHit};
 use serde::Serialize;
 use tauri::Manager;
+use tauri_plugin_global_shortcut::Shortcut;
 
 /// First N chars of a prompt body sent to the webview. Why a DTO: `Prompt` carries
 /// a `PathBuf` (doesn't round-trip cleanly to JS) and the full body is wasted bytes
@@ -24,15 +25,21 @@ pub struct AppState {
     /// Consumed by `select_prompt` to restore focus before pasting; cleared on
     /// Esc-dismiss so a stale pid never receives a paste.
     pub stashed_pid: Mutex<Option<i32>>,
+    /// The active global hotkey, parsed once from config at startup. Both the
+    /// plugin registration and the handler's equality check read this same
+    /// value, so they cannot drift apart. Mutex so Phase G can swap it on
+    /// live re-registration from the settings UI.
+    pub shortcut: Mutex<Shortcut>,
 }
 
 impl AppState {
-    pub fn new(store: FsPromptStore) -> Self {
+    pub fn new(store: FsPromptStore, shortcut: Shortcut) -> Self {
         let prompts = store.list();
         Self {
             store,
             search: Mutex::new(Search::new(prompts)),
             stashed_pid: Mutex::new(None),
+            shortcut: Mutex::new(shortcut),
         }
     }
 }
@@ -308,9 +315,11 @@ mod tests {
     /// The temp dir is gone once this returns, which is fine: the pid tests only
     /// exercise the `stashed_pid` slot, never `list`/`touch`.
     fn state_with_pid(pid: Option<i32>) -> AppState {
+        use tauri_plugin_global_shortcut::{Code, Modifiers};
         let dir = tempfile::tempdir().expect("create temp dir");
         let store = FsPromptStore::new(dir.path().to_path_buf()).expect("open store");
-        let state = AppState::new(store);
+        let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
+        let state = AppState::new(store, shortcut);
         *state.stashed_pid.lock().unwrap() = pid;
         state
     }
