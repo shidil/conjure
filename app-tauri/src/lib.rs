@@ -2,12 +2,17 @@ use config::{Config, HotkeyConfig};
 use prompt_store::FsPromptStore;
 use std::str::FromStr;
 use std::time::Duration;
+use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::tray::TrayIconBuilder;
 use tauri::{ActivationPolicy, Manager};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
+
+use crate::tray::{tray_action_for, TrayAction};
 
 pub mod action;
 pub mod bootstrap;
 pub mod commands;
+pub mod tray;
 
 use commands::AppState;
 
@@ -133,7 +138,7 @@ pub fn run() {
             }
 
             let root = resolve_prompts_root(&cfg);
-            let store = FsPromptStore::new(root)?;
+            let store = FsPromptStore::new(root.clone())?;
             // First-run seed: drop the bundled examples in when the library is
             // empty so day one isn't a blank launcher. Best-effort — a write
             // error is logged but must not abort launch.
@@ -141,6 +146,62 @@ pub fn run() {
                 eprintln!("phase-6: bootstrap_examples_if_empty failed: {e}");
             }
             app.manage(AppState::new(store, shortcut, focus_settle));
+
+            // Menu-bar tray: Settings / Open library folder / Quit. Stable ids
+            // come from `TrayAction::id()` so the menu side and the event side
+            // can't drift (see `src/tray.rs` + `tests/tray.rs`).
+            let settings_item =
+                MenuItemBuilder::with_id(TrayAction::Settings.id(), "Settings…").build(app)?;
+            let open_lib_item =
+                MenuItemBuilder::with_id(TrayAction::OpenLibrary.id(), "Open library folder")
+                    .build(app)?;
+            let quit_item = MenuItemBuilder::with_id(TrayAction::Quit.id(), "Quit Conjure")
+                .accelerator("CmdOrCtrl+Q")
+                .build(app)?;
+            let menu = MenuBuilder::new(app)
+                .items(&[&settings_item, &open_lib_item, &quit_item])
+                .build()?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Conjure")
+                .on_menu_event(move |app, event| {
+                    let Some(action) = tray_action_for(event.id().as_ref()) else {
+                        return;
+                    };
+                    match action {
+                        TrayAction::Settings => {
+                            // Phase G adds a real "settings" window; until then
+                            // this is a no-op stub — log so the wiring is visible.
+                            if let Some(win) = app.get_webview_window("settings") {
+                                let _ = win.show();
+                                let _ = win.set_focus();
+                            } else {
+                                eprintln!(
+                                    "phase-v1.1: settings window not yet implemented (Phase G)"
+                                );
+                            }
+                        }
+                        TrayAction::OpenLibrary => {
+                            #[cfg(target_os = "macos")]
+                            {
+                                if let Err(e) =
+                                    std::process::Command::new("open").arg(&root).spawn()
+                                {
+                                    eprintln!("phase-v1.1: open library failed: {e}");
+                                }
+                            }
+                        }
+                        TrayAction::Quit => app.exit(0),
+                    }
+                });
+            // Use the app's bundled icon for the tray; menubar shows it as a
+            // template image so dark/light modes both render legibly.
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone()).icon_as_template(true);
+            }
+            tray_builder.build(app)?;
+
             Ok(())
         })
         .run(tauri::generate_context!())
