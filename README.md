@@ -62,7 +62,8 @@ Prioritize concrete findings with file and line references.
 
 - macOS on Apple Silicon or Intel.
 - macOS **Accessibility** permission for `Conjure.app`.
-- To build from source: Rust + Cargo, and Node.js/npm for the webview build step.
+- To build from source: Rust + Cargo, Node.js/npm, `make`, and a compatible
+  Tauri CLI (`cargo-tauri` 2.11.x).
 
 Accessibility is required because macOS treats a synthetic paste as an assistive
 action. Without it, Conjure can open the circle but can't deliver a spell into
@@ -77,25 +78,34 @@ Gatekeeper may warn on first launch. If macOS blocks it, right-click
 
 ```sh
 # Install a compatible Tauri CLI (2.11.x) if you don't have one.
-cargo install tauri-cli --version '^2.11' --locked
+cargo install tauri-cli --version '~2.11.0' --locked
 
-# Build the macOS app bundle. The UI build runs automatically via the
-# beforeBuildCommand hook in tauri.conf.json.
-cd app-tauri
-cargo tauri build
+# Install webview dependencies.
+make ui-install
 
-# Ad-hoc sign the bundle (mandatory — see note below).
-codesign --force --deep --sign - ../target/release/bundle/macos/Conjure.app
-
-# Install and launch once from /Applications.
-cp -R ../target/release/bundle/macos/Conjure.app /Applications/
-open /Applications/Conjure.app
+# Build, sign, copy to /Applications, and launch once.
+make install
 ```
 
-The `codesign` step is **mandatory** for local builds. On recent macOS, a
-synthetic paste from an unsigned or unbundled binary is silently dropped even
-after Accessibility is granted — signing the `.app` gives macOS a stable identity
-to hang the permission on.
+`make install` runs the full local build path: it builds the Tauri `.app` bundle,
+ad-hoc signs it, copies it to `/Applications`, and opens it. The signing step is
+**mandatory** for local builds. On recent macOS, a synthetic paste from an
+unsigned or unbundled binary is silently dropped even after Accessibility is
+granted — signing the `.app` gives macOS a stable identity to hang the permission
+on.
+
+Useful development targets:
+
+```sh
+make help         # Show available targets.
+make app          # Build and sign target/release/bundle/macos/Conjure.app.
+make run          # Build, sign, and launch the local bundle.
+make dev          # Run Tauri dev against the configured devUrl; not a paste smoke test.
+make check        # Rust fmt, clippy, tests, UI build, and design-spec lint.
+```
+
+For UI hot reload, run `cd ui && npm run dev` in one terminal, then `make dev`
+in another.
 
 To summon Conjure automatically after login, add `/Applications/Conjure.app` in
 **System Settings → General → Login Items**. Conjure runs without a Dock icon;
@@ -133,18 +143,20 @@ For a deeper map of how the crates and the paste flow fit together, see
 
 ## Contributing
 
-Run the standard checks before opening a change:
+Install UI dependencies once, then run the standard checks before opening a
+change:
 
 ```sh
-cargo fmt --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cd ui && npm install && npm run build
+make ui-install
+make check
 ```
 
+For focused local loops, use `make fmt`, `make clippy`, `make test`, `make ui`,
+and `make design-lint`.
+
 For macOS behavior changes, also build and run the signed app bundle from
-`/Applications`; bare `cargo run` is not a valid end-to-end test for paste
-delivery.
+`/Applications` with `make install`; bare `cargo run` and `make dev` are not
+valid end-to-end tests for paste delivery.
 
 Planning history lives in [docs/plans/v1.md](docs/plans/v1.md); future ideas live
 in [docs/ROADMAP.md](docs/ROADMAP.md). Those are contributor context, not required

@@ -42,7 +42,7 @@ install: app ## Build, sign, and copy Conjure.app to /Applications
 	open /Applications/$(APP_NAME).app
 
 .PHONY: dev
-dev: ## Run the Tauri dev server (UI hot reload; NOT valid for paste smoke)
+dev: ## Run Tauri dev against devUrl; start UI dev server separately
 	cd app-tauri && cargo tauri dev
 
 # --- Quality gates (mirror README "Contributing") ----------------------------
