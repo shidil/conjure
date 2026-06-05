@@ -1,4 +1,4 @@
-use directories::UserDirs;
+use config::Config;
 use prompt_store::FsPromptStore;
 use tauri::{ActivationPolicy, Manager};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
@@ -13,9 +13,9 @@ fn hotkey() -> Shortcut {
     Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space)
 }
 
-fn prompts_root() -> Result<std::path::PathBuf, String> {
-    let user_dirs = UserDirs::new().ok_or_else(|| "no home directory".to_string())?;
-    Ok(user_dirs.home_dir().join(".prompts"))
+/// Resolve the prompt library root from config (tilde-expanded).
+pub fn resolve_prompts_root(cfg: &Config) -> std::path::PathBuf {
+    config::expand_tilde(&cfg.storage.prompts_path)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -90,7 +90,8 @@ pub fn run() {
                 }
             }
 
-            let root = prompts_root()?;
+            let cfg = config::load().unwrap_or_default();
+            let root = resolve_prompts_root(&cfg);
             let store = FsPromptStore::new(root)?;
             // First-run seed: drop the bundled examples in when the library is
             // empty so day one isn't a blank launcher. Best-effort — a write

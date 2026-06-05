@@ -27,7 +27,7 @@ app-core = { path = "../crates/app-core" }
 prompt-store = { path = "../crates/prompt-store" }
 search = { path = "../crates/search" }
 macos-shim = { path = "../crates/macos-shim" }
-directories = "5"
+config = { path = "../crates/config" }
 
 [dev-dependencies]
 chrono = { version = "0.4", features = ["serde"] }
