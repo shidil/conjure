@@ -2,6 +2,20 @@
 //! Pure: no platform or GUI deps. Strings in, strings/numbers out —
 //! the parse into tauri/enigo types happens in app-tauri.
 
+use std::path::PathBuf;
+
+/// Expand a leading `~/` to `$HOME`. Pure string→path; the only platform touch
+/// is reading the `HOME` env var. A non-tilde path, or a `~` not at the start,
+/// is returned unchanged.
+pub fn expand_tilde(path: &str) -> PathBuf {
+    if let Some(rest) = path.strip_prefix("~/") {
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home).join(rest);
+        }
+    }
+    PathBuf::from(path)
+}
+
 /// Top-level user configuration. Every field has a `Default` that reproduces
 /// v1's hard-coded values, so a missing file or any missing field falls back
 /// to the shipped behavior (the zero-config invariant).
