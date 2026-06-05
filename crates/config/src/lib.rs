@@ -4,6 +4,8 @@
 
 use std::path::PathBuf;
 
+use anyhow::Result;
+
 /// Expand a leading `~/` to `$HOME`. Pure string→path; the only platform touch
 /// is reading the `HOME` env var. A non-tilde path, or a `~` not at the start,
 /// is returned unchanged.
@@ -14,6 +16,17 @@ pub fn expand_tilde(path: &str) -> PathBuf {
         }
     }
     PathBuf::from(path)
+}
+
+/// Resolve `$XDG_CONFIG_HOME/conjure/config.toml`
+/// (default `~/.config/conjure/config.toml`) via the `xdg` crate.
+///
+/// `place_config_file` ensures the parent directory exists and returns the full
+/// path under the (prefixed) config home. We only need the path; the side-effect
+/// of creating the dir is harmless and exactly what [`save`] wants anyway.
+pub fn config_path() -> Result<PathBuf> {
+    let dirs = xdg::BaseDirectories::with_prefix("conjure");
+    Ok(dirs.place_config_file("config.toml")?)
 }
 
 /// Top-level user configuration. Every field has a `Default` that reproduces
