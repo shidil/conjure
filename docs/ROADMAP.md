@@ -14,36 +14,36 @@ links back to where it was deferred.
 
 ---
 
-## v1.1 — incremental polish (no new architecture)
+## v1.1 — shipped ✅
 
-These extend the shipped core. None require re-litigating v1's design.
+Per the v1.1 plan (`docs/plans/v1.1.md`), the dogfood-week polish landed as a
+single coherent cut. See [`CHANGELOG.md`](../CHANGELOG.md) for the changelog
+entry; the items below moved from "parked" to "shipped":
 
-### Settings & configurability
-The anchor work: a settings window. Most items below are cheap *once it exists*.
+- **Configurable hotkey** — `[hotkey] modifiers/key` in
+  `~/.config/conjure/config.toml`. Unknown tokens fall back to v1's
+  `Cmd+Shift+Space` so a typo can't brick the launcher. Re-registered live
+  from the settings window.
+- **Configurable storage path** — `[storage] prompts_path` with leading-`~/`
+  expansion. Applies on next launch (FsPromptStore is built once).
+- **Configurable focus-settle delay** — hidden under "Advanced" in settings
+  (`[advanced] focus_settle_ms`); the timing harness still gates against the
+  150ms default so config can't soften the latency contract.
+- **Tray icon** — menu-bar item with Settings / Open library folder / Quit.
+- **Accessibility-grant auto-poll** — 1Hz background poll auto-dismisses the
+  onboarding window the moment the grant lands; the manual "I've enabled it"
+  button is kept as a fallback.
+- **Settings window** — webview with hotkey checkboxes, library path, and an
+  Advanced disclosure for focus-settle. Opened from the tray.
 
-- **Configurable hotkey** — replace the hard-coded `Cmd+Shift+Space`. The cost is
-  not the binding but the **hotkey-conflict-detection UI** (`docs/plans/v1.md`
-  §994). This is the feature that justifies building a settings window.
-- **Configurable storage path** — let `~/.prompts/` be relocated (e.g. to a synced
-  folder). Trivial once settings exist. (`docs/plans/v1.md` §253)
-- **Configurable focus-settle delay** — expose the empirically-tuned 150ms constant
-  as a *hidden* advanced override; only matters if a machine misses pastes. Ship
-  hidden, not user-facing. (`docs/plans/v1.md` §253, §994)
+### Still parked for v1.2
 
-### UX polish
-- **Tray icon** — deliberately skipped at v1 ship. Dossier inclined toward it
-  ("~30 min of Tauri code", dossier §125). Gives a visible "is it running?"
-  affordance + quit/settings menu. **Cheapest, most visible first increment.**
 - **Clipboard-manager opt-out** — detect Maccy / Paste / Alfred and skip the
   clipboard stash when present, so prompts don't pollute clipboard history. Real
   daily annoyance for anyone running a clipboard manager; self-contained.
   (dossier §224)
 - **Light theme** — token overrides already scoped in `docs/DESIGN.md` §343
   ("deferred — v1.x"). Mechanical once wanted.
-- **Accessibility-grant auto-poll** — replace the button-driven
-  `recheck_accessibility` with an auto-poll so the onboarding window self-dismisses
-  the moment the grant lands. Small first-run nicety.
-  (`docs/agent-prompts/phase-6-claude-code.md` §211)
 
 ### Distribution
 - **Real Developer ID signing + notarization** — required the moment the app goes
@@ -55,14 +55,6 @@ The anchor work: a settings window. Most items below are cheap *once it exists*.
 - **Structured logging** — swap the `eprintln!("phase-N: …")` calls for a real
   `tracing` setup. Pure polish; do it when the phase-tagged logs feel noisy.
   (`docs/agent-prompts/phase-5-claude-code.md` §219)
-
-### Suggested v1.1 cut (in order)
-1. Tray icon
-2. Clipboard-manager opt-out
-3. Settings window → configurable hotkey + storage path
-
-A coherent "make the daily driver nicer" release. **Notarization is separate** —
-pull it forward only if you decide to share the app.
 
 ---
 

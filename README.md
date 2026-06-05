@@ -12,7 +12,7 @@ exactly where you were already working.
 
 `Cmd+Shift+Space` → search your grimoire → Enter → it's there.
 
-Version **1.0.0** · macOS · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
+Version **1.1.0** · macOS · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md)
 
 </div>
 
@@ -57,6 +57,36 @@ Prioritize concrete findings with file and line references.
 - Conjure may update a `last_used` field after you paste, so recent spells rank
   higher. It never otherwise rewrites your files — your grimoire is yours.
 - New and edited files are picked up live, no restart needed.
+
+## Configuration
+
+Conjure works zero-config — the defaults match v1.0. To customize, edit (or
+let the settings window create) `~/.config/conjure/config.toml`:
+
+```toml
+[hotkey]
+modifiers = ["super", "shift"]   # any of: super, shift, alt, control
+key = "Space"                     # e.g. "Space", "KeyP", "F1"
+
+[storage]
+prompts_path = "~/.prompts"       # leading ~/ is expanded
+
+[advanced]
+focus_settle_ms = 150             # default; lower if your machine is fast
+```
+
+Every field is optional — a missing file or field falls back to the v1
+default, and an unrecognized hotkey token falls back to `Cmd+Shift+Space`
+rather than bricking the launcher. Storage-path changes apply on next
+launch; hotkey and focus-settle apply live from the settings window.
+
+### Menu-bar tray
+
+Conjure runs as a menu-bar app with three actions:
+
+- **Settings…** — opens the settings window.
+- **Open library folder** — opens `prompts_path` in Finder.
+- **Quit Conjure** (`⌘Q`) — exits.
 
 ## Requirements
 

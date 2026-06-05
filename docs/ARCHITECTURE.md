@@ -48,15 +48,16 @@ focus → paste → restore clipboard → bump recency.**
 
 ## Crates (Rust workspace)
 
-Five members. Dependencies point downward; nothing below depends on `app-tauri`.
+Six members. Dependencies point downward; nothing below depends on `app-tauri`.
 
 | Crate | Responsibility | Platform |
 |-------|----------------|----------|
 | `app-core` | Pure shared types (`Prompt`, `Frontmatter`) and the `PromptAction` trait + `Context` struct. No platform or I/O deps. | any |
+| `config` | XDG-located TOML user config (`~/.config/conjure/config.toml`): hotkey, storage path, focus-settle. Serde-only; absent file or fields → v1 defaults. | any |
 | `prompt-store` | Load `~/.prompts/**/*.md`, parse frontmatter, atomically rewrite `last_used`, and watch for changes. | any |
 | `search` | In-memory fuzzy search over a `Vec<Prompt>` corpus. | any |
 | `macos-shim` | Capture/restore frontmost app, synthesize Cmd+V, read/request Accessibility. **All macOS-gated**; compiles to an empty stub elsewhere. | macOS |
-| `app-tauri` | The desktop binary. Hotkey handler, Tauri command surface, the concrete `PasteAction`, and `kind`-based dispatch. | macOS (GUI) |
+| `app-tauri` | The desktop binary. Hotkey handler, Tauri command surface, the concrete `PasteAction`, `kind`-based dispatch, tray icon, settings window, AX auto-poll. | macOS (GUI) |
 
 `app-core` is the hinge: it has no dependencies of its own, so both the pure
 crates (`prompt-store`, `search`) and the platform crate (`app-tauri` ←
@@ -181,7 +182,7 @@ without a capabilities set, so the Rust-command route is the deliberate pattern.
 
 | You want to change… | Look in |
 |---------------------|---------|
-| The hotkey, or what happens on press | `app-tauri/src/lib.rs` |
+| The hotkey, or what happens on press | `app-tauri/src/lib.rs` (parse + register from config; handler reads `AppState.shortcut` so live re-register fires) |
 | The IPC command surface / dispatch | `app-tauri/src/commands.rs` |
 | What a selected prompt *does* (new action kind) | `app-tauri/src/action.rs` + `crates/app-core/src/action.rs` |
 | Focus capture / paste / Accessibility | `crates/macos-shim/src/` |
@@ -190,6 +191,10 @@ without a capabilities set, so the Rust-command route is the deliberate pattern.
 | The overlay UI / keybindings | `ui/src/main.ts` |
 | First-run example prompts | `app-tauri/src/bootstrap.rs` |
 | Shared types (`Prompt`, `Context`, traits) | `crates/app-core/src/` |
+| User config schema, file location, load/save | `crates/config/src/lib.rs` (`~/.config/conjure/config.toml`) |
+| Menu-bar tray menu items + actions | `app-tauri/src/tray.rs` + the tray builder in `app-tauri/src/lib.rs` |
+| Accessibility-grant auto-poll | `app-tauri/src/ax_poll.rs` |
+| Settings window UI / form | `ui/settings.html` + `ui/src/settings.ts`; commands in `app-tauri/src/commands.rs` (`get_config`, `set_config`) |
 
 ## Conventions
 
