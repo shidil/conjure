@@ -10,6 +10,7 @@ use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 use crate::tray::{tray_action_for, TrayAction};
 
 pub mod action;
+pub mod ax_poll;
 pub mod bootstrap;
 pub mod commands;
 pub mod tray;
@@ -86,6 +87,10 @@ pub fn run() {
                                 let _ = win.show();
                                 let _ = win.set_focus();
                             }
+                            // Re-arm the auto-poll so the window self-dismisses
+                            // the moment the user grants the permission — even
+                            // if it had stopped after a previous Esc-dismiss.
+                            ax_poll::start_ax_poll(app.clone());
                             return;
                         }
                         // Stash the frontmost pid BEFORE showing the overlay — once we
@@ -134,6 +139,10 @@ pub fn run() {
                         let _ = win.show();
                         let _ = win.set_focus();
                     }
+                    // Phase F: spawn a 1Hz background poll that closes the
+                    // onboarding window the moment the grant lands. The webview
+                    // button still works as a fallback (see commands.rs).
+                    ax_poll::start_ax_poll(app.handle().clone());
                 }
             }
 

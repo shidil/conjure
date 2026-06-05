@@ -1,3 +1,4 @@
+use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -35,6 +36,10 @@ pub struct AppState {
     /// Cmd+V. Sourced from `config.advanced.focus_settle_ms`; Mutex so
     /// Phase G can swap it from the settings UI without a relaunch.
     pub focus_settle: Mutex<Duration>,
+    /// True while the Phase-F Accessibility-grant background poll is
+    /// running. Lets `start_ax_poll` be idempotent — repeated show()s of
+    /// the onboarding window don't stack timers.
+    pub ax_polling: AtomicBool,
 }
 
 impl AppState {
@@ -46,6 +51,7 @@ impl AppState {
             stashed_pid: Mutex::new(None),
             shortcut: Mutex::new(shortcut),
             focus_settle: Mutex::new(focus_settle),
+            ax_polling: AtomicBool::new(false),
         }
     }
 }
