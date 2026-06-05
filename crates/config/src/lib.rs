@@ -45,8 +45,11 @@ pub fn load() -> Result<Config> {
     load_from(&config_path()?)
 }
 
-/// Write `cfg` to `path` as pretty TOML.
+/// Write `cfg` to `path` as pretty TOML, creating parent directories as needed.
 pub fn save_to(path: &std::path::Path, cfg: &Config) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
     let text = toml::to_string_pretty(cfg)?;
     std::fs::write(path, text)?;
     Ok(())
@@ -60,7 +63,7 @@ pub fn save(cfg: &Config) -> Result<()> {
 /// Top-level user configuration. Every field has a `Default` that reproduces
 /// v1's hard-coded values, so a missing file or any missing field falls back
 /// to the shipped behavior (the zero-config invariant).
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub hotkey: HotkeyConfig,
@@ -120,16 +123,6 @@ impl Default for AdvancedConfig {
     fn default() -> Self {
         Self {
             focus_settle_ms: 150,
-        }
-    }
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            hotkey: HotkeyConfig::default(),
-            storage: StorageConfig::default(),
-            advanced: AdvancedConfig::default(),
         }
     }
 }
