@@ -55,7 +55,14 @@ No brief, no code. Work on a branch named after the brief's slug (`docs/briefs/<
   - Only one QA run at a time: the `mac-qa` lock fails fast with "busy".
   - Never drive the screen while it is locked or asleep.
   - Follow the owner's rule in `docs/specs/mac-qa.md` on when agents may drive it.
-- **No stable code-signing identity yet** (0 identities, 2026-11-10). Ad-hoc builds lose their permission grants on rebuild. This is an owner decision in the remote-mac-gate brief.
+- **Signing: `LocalDevCodeSign`**, a self-signed certificate valid until 2027-11-09, kept in the dedicated keychain `~/Library/Keychains/conjure-qa.keychain-db`. Over SSH:
+  - unlock it with `security unlock-keychain -p "$(cat ~/.config/conjure-qa/keychain-pass)" conjure-qa.keychain-db`;
+  - sign with `codesign --force --keychain ~/Library/Keychains/conjure-qa.keychain-db -s LocalDevCodeSign -i <bundle id>`.
+
+  Never print the password, and never touch the login keychain (SSH sessions can't open it).
+- **Verified 2026-11-10:** the designated requirement is `identifier "<id>" and certificate leaf = H"5acb…0982"`, which is stable across rebuilds. The certificate's "not trusted" status does not block signing.
+- **Gotcha:** on macOS 27 the key's partition list must include `apple-tool:,apple:,codesign:`. With only `apple-tool:`, codesign needs an approval prompt that SSH can't show, and fails with `errSecInternalComponent`; `log show` reports "user did not approve 'allow' for /usr/bin/codesign".
+- Whether permission grants survive a rebuild is still *(unverified)*. The remote-mac-gate slice proves it.
 - Sync code to the Mac with `rsync` into `~/conjure-qa/<branch>/`, never with `git push`.
 - Until the `mac-qa` skill exists (remote-mac-gate slice), use read-only commands only. Never change system settings (TCC, `defaults`, input sources, VoiceOver) over SSH outside that skill.
 - QA screenshots are cropped to the app's window. Check them for private content before they leave the machine.

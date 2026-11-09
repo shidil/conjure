@@ -7,7 +7,7 @@ One brief per slice, from `0000-template.md`. The brief's slug names its branch,
 | Order | Brief | Tier | Depends on | Status |
 |---|---|---|---|---|
 | 1 | [agent-guardrails](agent-guardrails.md): slicecheck hooks, `make scope`, a minimal `make check`, brief and review skills | 2 | — | ready |
-| 1 | [remote-mac-gate](remote-mac-gate.md): agents build, run, drive and screenshot on the MacBook over SSH, safely | 2 | owner decisions 1–3 in the brief | waiting on owner |
+| 1 | [remote-mac-gate](remote-mac-gate.md): agents build, run, drive and screenshot on the MacBook over SSH, safely | 2 | owner decisions 2–3 in the brief | waiting on owner |
 | 2 | [stack-spike](stack-spike.md): the same thin panel in Swift and GPUI, measured by one harness on the Mac; decides ADR 0002 | 2 | remote-mac-gate, budgets confirmed | blocked |
 | 2 | [delegation-spike](delegation-spike.md): hotkey → context → confirm → `claude -p` → stream → notification → inbox; the capture matrix; the Q1 go/no-go | 1 | remote-mac-gate, owner decisions 1–2 in the brief | blocked |
 | 3 | `repo-skeleton`, then `oracle-harnesses` (see [repo-bootstrap](repo-bootstrap.md)) | 3, then 2 | ADR 0002 accepted | not written yet |
@@ -16,7 +16,8 @@ Streams: agent-guardrails and remote-mac-gate in parallel, then the two spikes i
 
 ## Owner tasks the agents cannot do
 **Before remote-mac-gate:**
-- [ ] Choose a signing identity (recommended: an Apple Development certificate from a free Apple ID) and create it on the Mac.
+- [x] Create a signing identity on the Mac: `LocalDevCodeSign`, self-signed (2026-11-10).
+- [x] Put it in a dedicated signing keychain that SSH sessions can unlock; signing over SSH checked (2026-11-10).
 - [ ] Set the rule for when agents may drive the Mac's screen.
 - [ ] Approve which process holds the Accessibility and Screen Recording grants (proposed in that slice's design), then grant them once.
 
